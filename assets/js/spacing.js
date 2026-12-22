@@ -1,43 +1,8 @@
 /*
-  Spacing math: parsing tape measurements, solving equal gaps, and
-  formatting answers. No page code in here, so tests/spacing.test.js can
+  Spacing math: solving equal gaps and formatting answers. No page code in here, so tests/spacing.test.js can
   run it in Node. All lengths are plain numbers in inches.
 */
 (function (root) {
-
-    // "3 1/2", "3-1/2", "1/2", "3.5", "3"
-    const NUM = "(?:\\d+[\\s-]+\\d+/\\d+|\\d+/\\d+|\\d+\\.?\\d*|\\.\\d+)";
-    const LENGTH = new RegExp(`^(?:(${NUM})\\s*'\\s*-?\\s*)?(?:(${NUM})\\s*"?)?$`);
-
-    function parseNumber(text) {
-        const mixed = text.match(/^(?:(\d+)[\s-]+)?(\d+)\/(\d+)$/);
-        if (mixed) {
-            return Number(mixed[1] || 0) + Number(mixed[2]) / Number(mixed[3]);
-        }
-        return Number(text);
-    }
-
-    // Reads 24', 3' 2 1/2", 3'-2 1/2", 38 1/2, 38.5, 24 ft, 6 in.
-    // A bare number is inches. Returns null if it can't be read.
-    function parseLength(text) {
-        const clean = String(text)
-            .replace(/[¼½¾⅛⅜⅝⅞]/g, c => " " + c.normalize("NFKC").replace("\u2044", "/"))
-            .toLowerCase()
-            .replace(/\s*(?:feet|foot|ft)\.?/g, "'")
-            .replace(/\s*(?:inches|inch|in)\.?/g, '"')
-            .replace(/[‘’′]/g, "'")
-            .replace(/[“”″]|''/g, '"')
-            .trim();
-
-        const match = clean.match(LENGTH);
-        if (!match || (match[1] === undefined && match[2] === undefined)) {
-            return null;
-        }
-
-        const inches = (match[1] ? parseNumber(match[1]) * 12 : 0)
-                     + (match[2] ? parseNumber(match[2]) : 0);
-        return Number.isFinite(inches) ? inches : null;
-    }
 
     // Rounds to the nearest 1/16". style "ft" gives 3' 9", otherwise 45".
     function formatLength(inches, style) {
@@ -186,7 +151,7 @@
         return tooMany;
     }
 
-    const api = { parseLength, formatLength, isExact, solveEvenSpacing, solveCount, MAX_PIECES };
+    const api = { formatLength, isExact, solveEvenSpacing, solveCount, MAX_PIECES };
     if (typeof module !== "undefined" && module.exports) {
         module.exports = api;
     } else {

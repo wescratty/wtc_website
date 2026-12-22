@@ -22,7 +22,11 @@
 .even .note { margin: 5px 0 0; font-size: 0.85rem; color: var(--text-muted); }
 .even .check { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 600; cursor: pointer; }
 .even .check input { width: 20px; height: 20px; accent-color: var(--navy); }
-#mixedList { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 12px; }
+.tape { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 8px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.tape label { font-size: 0.8rem; font-weight: 400; color: var(--text-muted); margin-top: 4px; }
+.tape input[type=number], .tape select { margin-top: 2px; }
+.tape select { padding-right: 2px; }
+#mixedList { display: grid; gap: 14px; }
 #answer { margin: 0; font-size: 1.05rem; color: var(--text-muted); }
 #answer strong { display: block; font-size: clamp(2.2rem, 7vw, 3.2rem); line-height: 1.1; color: var(--navy); }
 #diagram { display: block; width: 100%; margin: 22px 0 6px; }
@@ -73,31 +77,18 @@
     <div class="calc-wrap even">
 
       <form id="inputs" autocomplete="off">
-        <div class="field">
-          <label for="total">Total space</label>
-          <input type="text" id="total" value="24'" aria-describedby="totalNote">
-          <p class="note" id="totalNote"></p>
-        </div>
+        <div class="field" data-tape="total" data-label="Total space" data-ft="24"></div>
 
         <div class="field">
-          <div id="knownCount">
-            <label for="count">How many pieces</label>
-            <input type="number" id="count" value="3" min="1" max="500" step="1" inputmode="numeric">
-          </div>
-          <div id="unknownCount" hidden>
-            <label for="maxGap">Largest gap allowed</label>
-            <input type="text" id="maxGap" value='5/16"' aria-describedby="maxGapNote">
-            <p class="note" id="maxGapNote"></p>
-          </div>
-          <label class="check"><input type="checkbox" id="findCount"> Figure out how many for me</label>
+          <label for="count">How many pieces</label>
+          <input type="number" id="count" value="3" min="1" max="500" step="1" inputmode="numeric" aria-describedby="countNote">
+          <p class="note" id="countNote">Leave this blank to have it figured out from your largest gap.</p>
         </div>
 
+        <div class="field" id="maxGapField" data-tape="maxGap" data-label="Largest gap allowed" data-fraction="5/16" hidden></div>
+
         <div class="field">
-          <div id="sameWidth">
-            <label for="width">Width of each piece</label>
-            <input type="text" id="width" value="3'" aria-describedby="widthNote">
-            <p class="note" id="widthNote"></p>
-          </div>
+          <div id="sameWidth" data-tape="width" data-label="Width of each piece" data-ft="3"></div>
           <div id="mixedList" hidden></div>
           <label class="check" id="mixedOption"><input type="checkbox" id="mixed"> They're different widths</label>
         </div>
@@ -114,19 +105,13 @@
           </select>
         </div>
 
-        <div class="field" id="endSizeField" hidden>
-          <label for="endSize">End gap size</label>
-          <input type="text" id="endSize" value="2'" aria-describedby="endSizeNote">
-          <p class="note" id="endSizeNote"></p>
-        </div>
+        <div class="field" id="endSizeField" data-tape="endSize" data-label="End gap size" data-ft="2" hidden></div>
 
         <div class="field" id="overhangField" hidden>
-          <label for="overhang">Overhang you want</label>
-          <input type="text" id="overhang" value="" aria-describedby="overhangNote">
+          <div data-tape="overhang" data-label="Overhang you want"></div>
           <p class="note" id="overhangNote"></p>
         </div>
 
-        <p class="note">Type it how you'd write it: 24', 3' 2 1/2", or 38.5. A plain number is inches.</p>
         <p class="note">For windows with trim, use the width to the outside of the trim if that's what should look even.</p>
       </form>
 
@@ -208,51 +193,61 @@
 <script src="../assets/js/spacing.js"></script>
 <script>
 {
-    const { parseLength, formatLength, isExact, solveEvenSpacing, solveCount, MAX_PIECES } = window.Spacing;
+    const { formatLength, isExact, solveEvenSpacing, solveCount, MAX_PIECES } = window.Spacing;
     const $ = id => document.getElementById(id);
 
     let layout = null;   // last good answer, kept so a resize can redraw it
 
-    // Reads a measurement box and shows how it was understood underneath.
-    function readLength(input, note) {
-        const value = parseLength(input.value);
-        input.setAttribute("aria-invalid", value === null);
-        if (note) {
-            note.textContent = value === null
-                ? "Can't read that. Try something like 3' 2 1/2\"."
-                : `Reads as ${formatLength(value)}` + (value >= 12 ? ` (${formatLength(value, "ft")})` : "");
-        }
-        return value;
+    const FRACTIONS = ["0", "1/16", "1/8", "3/16", "1/4", "5/16", "3/8", "7/16",
+                       "1/2", "9/16", "5/8", "11/16", "3/4", "13/16", "7/8", "15/16"];
+
+    // Fills an element with feet, inches and fraction boxes. The boxes get the
+    // ids nameFt, nameIn and nameFraction.
+    function buildTape(target, name, title, ft = "", fraction = "0") {
+        target.innerHTML = `
+            <fieldset class="tape" id="${name}">
+              <legend>${title}</legend>
+              <label>Feet<input type="number" id="${name}Ft" value="${ft}" min="0" step="any" inputmode="decimal"></label>
+              <label>Inches<input type="number" id="${name}In" min="0" step="any" inputmode="decimal"></label>
+              <label>Fraction<select id="${name}Fraction">${
+                  FRACTIONS.map(f => `<option${f === fraction ? " selected" : ""}>${f}</option>`).join("")
+              }</select></label>
+            </fieldset>`;
     }
 
-    function readCount() {
-        const count = Number($("count").value);
-        const ok = Number.isInteger(count) && count >= 1 && count <= MAX_PIECES;
-        $("count").setAttribute("aria-invalid", !ok);
-        return ok ? count : null;
+    const isBlank = name => [$(name + "Ft"), $(name + "In")].every(box => box.value === "" && !box.validity.badInput)
+        && $(name + "Fraction").value === "0";
+
+    // Total inches, or null if it's blank or a box holds something that isn't a length.
+    function readTape(name) {
+        const boxes = [$(name + "Ft"), $(name + "In")];
+        const blank = isBlank(name);
+        boxes.forEach(box => box.setAttribute("aria-invalid", blank || !box.validity.valid));
+        if (blank || !boxes.every(box => box.validity.valid)) return null;
+
+        const [top, bottom] = $(name + "Fraction").value.split("/").map(Number);
+        return Number(boxes[0].value) * 12 + Number(boxes[1].value) + (bottom ? top / bottom : 0);
     }
 
-    // One width box per piece. Keeps what was typed when the count changes.
+    // One set of width boxes per piece. Keeps what was entered when the count changes.
     function syncMixedList(count) {
         const list = $("mixedList");
         while (list.children.length > count) list.lastElementChild.remove();
         while (list.children.length < count) {
-            const label = document.createElement("label");
-            const input = document.createElement("input");
-            input.type = "text";
-            input.id = "width" + (list.children.length + 1);
-            input.value = $("width").value;
-            label.append(`Piece ${list.children.length + 1}`, input);
-            list.append(label);
+            const number = list.children.length + 1;
+            const row = document.createElement("div");
+            list.append(row);
+            buildTape(row, "width" + number, `Piece ${number} width`);
+            for (const box of ["Ft", "In", "Fraction"]) {
+                $("width" + number + box).value = $("width" + box).value;
+            }
         }
     }
 
     function readWidths(count) {
-        if (!$("mixed").checked) {
-            return Array(count).fill(readLength($("width"), $("widthNote")));
-        }
+        if (!$("mixed").checked) return Array(count).fill(readTape("width"));
         syncMixedList(count);
-        return [...$("mixedList").querySelectorAll("input")].map(input => readLength(input));
+        return Array.from({ length: count }, (_, i) => readTape("width" + (i + 1)));
     }
 
     function showProblem(message) {
@@ -266,58 +261,51 @@
         + (inches >= 12 ? ` (${formatLength(inches, "ft")})` : "");
 
     function update() {
-        const finding = $("findCount").checked;
+        const countBox = $("count");
+        const finding = countBox.value === "" && !countBox.validity.badInput;
         const mixed = $("mixed").checked && !finding;
         const ends = $("ends").value;
-        $("knownCount").hidden = finding;
-        $("unknownCount").hidden = !finding;
+        $("maxGapField").hidden = !finding;
         $("mixedOption").hidden = finding;
         $("sameWidth").hidden = mixed;
         $("mixedList").hidden = !mixed;
         $("endSizeField").hidden = ends !== "set";
         $("overhangField").hidden = ends !== "over";
 
-        const total = readLength($("total"), $("totalNote"));
-        const endSize = ends === "set" ? readLength($("endSize"), $("endSizeNote")) : 0;
+        countBox.setAttribute("aria-invalid", !countBox.validity.valid);
+        if (!countBox.validity.valid) {
+            return showProblem(`How many pieces has to be a whole number from 1 to ${MAX_PIECES}, or blank.`);
+        }
+
+        const total = readTape("total");
+        const endSize = ends === "set" ? readTape("endSize") : 0;
 
         // Blank overhang means "use the full gap and I'll trim what hangs over",
         // which only makes sense when the calculator is picking the count.
-        const trimLater = ends === "over" && $("overhang").value.trim() === "";
-        let overhang = 0;
-        if (trimLater) {
-            overhang = null;
-            $("overhang").setAttribute("aria-invalid", !finding);
-            $("overhangNote").textContent = finding
-                ? "Blank uses your full gap and shows how much hangs over to trim."
-                : "Enter an overhang, or 0 to finish flush.";
-        } else if (ends === "over") {
-            overhang = readLength($("overhang"), $("overhangNote"));
-        }
+        const trimLater = finding && ends === "over" && isBlank("overhang");
+        const overhang = ends === "over" ? readTape("overhang") : 0;
+        if (trimLater) $("overhang").querySelectorAll("input").forEach(box => box.setAttribute("aria-invalid", false));
+        $("overhangNote").textContent = finding
+            ? "Blank uses your full gap and shows how much hangs over to trim. Enter 0 to finish flush."
+            : "Enter 0 to finish flush.";
 
         let solve, unreadable = total === null || endSize === null || (overhang === null && !trimLater);
 
         if (finding) {
-            const width = readLength($("width"), $("widthNote"));
-            const maxGap = readLength($("maxGap"), $("maxGapNote"));
+            const width = readTape("width");
+            const maxGap = readTape("maxGap");
             unreadable = unreadable || width === null || maxGap === null;
-            solve = space => solveCount({ total: space, width, ends, endSize, overhang, maxGap });
+            solve = () => solveCount({ total, width, ends, endSize, overhang, maxGap });
         } else {
-            const count = readCount();
-            if (count === null) return showProblem(`Enter how many pieces, from 1 to ${MAX_PIECES}.`);
-            const widths = readWidths(count);
+            const widths = readWidths(Number(countBox.value));
             unreadable = unreadable || widths.includes(null);
-            solve = space => solveEvenSpacing({ total: space, widths, ends, endSize, overhang });
+            solve = () => solveEvenSpacing({ total, widths, ends, endSize, overhang });
         }
 
-        if (unreadable) return showProblem("One of the measurements can't be read. It's outlined in red.");
+        if (unreadable) return showProblem("Fill in the measurement outlined in red.");
 
-        const answer = solve(total);
-        if (answer.error) {
-            const typed = $("total").value.trim();
-            const meantFeet = answer.tooBig && /^[\d.]+$/.test(typed) && !solve(total * 12).error;
-            return showProblem(answer.error
-                + (meantFeet ? ` The total space reads as ${typed} inches. Did you mean ${typed}'?` : ""));
-        }
+        const answer = solve();
+        if (answer.error) return showProblem(answer.error);
 
         layout = { total, ends, finding, trimLater, ...answer };
         $("problem").hidden = true;
@@ -452,6 +440,9 @@
         svg.setAttribute("height", 150);
         svg.innerHTML = shapes;
     }
+
+    document.querySelectorAll("[data-tape]").forEach(el =>
+        buildTape(el, el.dataset.tape, el.dataset.label, el.dataset.ft, el.dataset.fraction));
 
     $("inputs").addEventListener("input", update);
     $("inputs").addEventListener("submit", event => event.preventDefault());

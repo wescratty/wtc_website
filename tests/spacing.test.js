@@ -1,7 +1,7 @@
 // Run from the repo root with: node --test tests/spacing.test.js
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { parseLength, formatLength, solveEvenSpacing, solveCount } = require("../assets/js/spacing.js");
+const { formatLength, solveEvenSpacing, solveCount } = require("../assets/js/spacing.js");
 
 const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, `${a} should be ${b}`);
 
@@ -57,16 +57,6 @@ test("every layout adds back up to the wall", () => {
             for (let i = 1; i < count; i++) near(r.pieces[i].left - r.pieces[i - 1].right, r.gap);
         }
     }
-});
-
-test("reads measurements the way people write them", () => {
-    const cases = {
-        "24'": 288, "24 ft": 288, "24": 24, "3' 2 1/2\"": 38.5, "3'-2 1/2\"": 38.5,
-        "3'2": 38, "38 1/2": 38.5, "38-1/2\"": 38.5, "38.5": 38.5, "1/2": 0.5, ".5": 0.5,
-        "3½\"": 3.5, "½": 0.5, "3’ 2”": 38, "3 ft 2 in": 38, "3 feet 2 inches": 38, "2 1/2'": 30, "0": 0
-    };
-    for (const [text, inches] of Object.entries(cases)) assert.equal(parseLength(text), inches, text);
-    for (const bad of ["", "abc", "3 2", "1/0", "-5", "3'' 2'", "5\" 3'"]) assert.equal(parseLength(bad), null, bad);
 });
 
 test("writes measurements the way a tape reads", () => {
