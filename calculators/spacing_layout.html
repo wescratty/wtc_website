@@ -29,6 +29,11 @@
 #mixedList { display: grid; gap: 14px; }
 #answer { margin: 0; font-size: 1.05rem; color: var(--text-muted); }
 #answer strong { display: block; font-size: clamp(2.2rem, 7vw, 3.2rem); line-height: 1.1; color: var(--navy); }
+#readout { margin: 16px 0 0; }
+#readout div { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 9px 0; border-top: 1px solid var(--border); }
+#readout div:last-child { border-bottom: 1px solid var(--border); }
+#readout dt { color: var(--text-muted); }
+#readout dd { margin: 0; font-size: 1.25rem; font-weight: 700; color: var(--navy); white-space: nowrap; }
 #diagram { display: block; width: 100%; margin: 22px 0 6px; }
 .marks-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 6px 20px; margin-top: 22px; }
 .marks-head h2 { margin: 0; font-size: 1.15rem; color: var(--navy); }
@@ -119,7 +124,7 @@
         <p id="problem" role="alert" hidden></p>
         <div id="result">
           <p id="answer" aria-live="polite"></p>
-          <p class="note" id="extras"></p>
+          <dl id="readout"></dl>
           <svg id="diagram" role="img" aria-label="Scale drawing of the layout"></svg>
           <p class="note" id="zoomNote" hidden>Close-up of both ends. The pieces in between are left out.</p>
           <div class="marks-head">
@@ -316,33 +321,45 @@
     const near = inches => (isExact(inches) ? "" : "about ") + both(inches);
 
     function describeEnds({ gap, end, ends, overhang }) {
-        if (ends === "split") return "between pieces, half a piece at each end";
-        if (ends === "over") return overhang > 0
-            ? `between pieces, tight at the start, ${near(overhang)} overhang`
-            : "between pieces, tight at the start, flush at the far end";
-        if (gap === null) return "on each side, piece centered";
-        if (Math.abs(end - gap) < 1e-9) return "between pieces and at both ends";
-        if (end < 1e-9) return "between pieces, tight at both ends";
-        return `between pieces, ${near(end)} at each end`;
+        if (ends === "split") return "half a piece at each end";
+        if (ends === "over") return overhang > 0 ? "tight at the start, overhang at the far end" : "tight at the start, flush at the far end";
+        if (gap === null) return "piece centered";
+        if (Math.abs(end - gap) < 1e-9) return "same gap at both ends";
+        if (end < 1e-9) return "tight at both ends";
+        return `${near(end)} at each end`;
     }
 
-    // For gaps that don't land on a 1/16": the true size and the closest 1/64".
-    function exactGap(gap) {
-        if (isExact(gap)) return "";
-        return ` The exact gap is ${gap.toFixed(4)}", closest to ${formatLength(gap, "in", 64)}.`;
-    }
+    const fine = inches => formatLength(inches, "in", 64);
 
-    // A rounded gap repeated many times walks off the layout. Says by how much.
-    function spacerDrift(gap, count) {
+    // The short list under the answer: [label, value] pairs, only the ones that apply.
+    function readoutRows({ gap, pieces, finding, trimLater, flushGap, overhang }) {
+        if (gap === null) return [];
+        const rows = [];
+        const count = pieces.length;
+
+        if (finding || !isExact(gap)) rows.push(["Exact gap", fine(gap)]);
+        if (!isExact(gap)) rows.push(["In decimal", gap.toFixed(4) + '"']);
+        if (overhang > 0) rows.push(["Overhang", fine(overhang)]);
+
+        const width = pieces[0].right - pieces[0].left;
+        const equal = pieces.every(p => Math.abs(p.right - p.left - width) < 1e-9);
+        if (equal) rows.push(["Center to center", fine(gap + width)]);
+
+        // A gap rounded to 1/16" and repeated many times walks off the layout.
         const rounded = Math.round(gap * 16) / 16;
         const drift = (rounded - gap) * (count - 1);
-        if (Math.abs(drift) < 1 / 8 || rounded === 0) return "";
-        return ` A ${formatLength(rounded)} spacer the whole way would finish about `
-            + `${formatLength(Math.abs(drift))} ${drift > 0 ? "long" : "short"}, so check against the marks as you go.`;
+        if (rounded > 0 && Math.abs(drift) >= 1 / 8) {
+            rows.push([`With a ${formatLength(rounded)} spacer`, `${formatLength(Math.abs(drift))} ${drift > 0 ? "long" : "short"}`]);
+        }
+
+        if (finding && trimLater && flushGap !== null && overhang > 0.03) {
+            rows.push(["Gap for no overhang", fine(flushGap)]);
+        }
+        return rows;
     }
 
     function render() {
-        const { gap, end, pieces, total, ends, finding, trimLater, flushGap, overhang } = layout;
+        const { gap, end, pieces, total, ends, finding } = layout;
         const units = $("units").value;
         const size = near(gap === null ? end : gap);
         const where = describeEnds(layout);
@@ -351,18 +368,10 @@
         strong.textContent = finding
             ? `${pieces.length} piece${pieces.length === 1 ? "" : "s"}`
             : size[0].toUpperCase() + size.slice(1);
-        $("answer").replaceChildren(strong, finding ? `${size} ${where}` : where);
+        $("answer").replaceChildren(strong, finding ? where : `${gap === null ? "on each side" : "between pieces"}, ${where}`);
 
-        // Extra facts that change what you'd do on the job.
-        const extras = [];
-        const width = pieces[0].right - pieces[0].left;
-        const equal = pieces.every(p => Math.abs(p.right - p.left - width) < 1e-9);
-        if (pieces.length > 1 && equal) extras.push(`Center to center is ${near(gap + width)}.`);
-        if (gap !== null) extras.push(exactGap(gap) + spacerDrift(gap, pieces.length));
-        if (finding && trimLater && flushGap !== null && overhang > 0.03) {
-            extras.push(`To finish flush with nothing to trim, use the same ${pieces.length} pieces with ${near(flushGap)} gaps.${exactGap(flushGap)}${spacerDrift(flushGap, pieces.length)}`);
-        }
-        $("extras").textContent = extras.map(text => text.trim()).filter(Boolean).join(" ");
+        $("readout").innerHTML = readoutRows(layout)
+            .map(([name, value]) => `<div><dt>${name}</dt><dd>${value}</dd></div>`).join("");
 
         const outside = x => x < -1e-9 || (ends === "split" && x > total + 1e-9);
         $("marks").innerHTML = pieces.map((p, i) => `<tr><td>${i + 1}</td>`
