@@ -326,6 +326,12 @@
         return `between pieces, ${near(end)} at each end`;
     }
 
+    // For gaps that don't land on a 1/16": the true size and the closest 1/64".
+    function exactGap(gap) {
+        if (isExact(gap)) return "";
+        return ` The exact gap is ${gap.toFixed(4)}", closest to ${formatLength(gap, "in", 64)}.`;
+    }
+
     // A rounded gap repeated many times walks off the layout. Says by how much.
     function spacerDrift(gap, count) {
         const rounded = Math.round(gap * 16) / 16;
@@ -351,11 +357,12 @@
         const extras = [];
         const width = pieces[0].right - pieces[0].left;
         const equal = pieces.every(p => Math.abs(p.right - p.left - width) < 1e-9);
-        if (pieces.length > 1 && equal) extras.push(`Center to center is ${near(gap + width)}.${spacerDrift(gap, pieces.length)}`);
+        if (pieces.length > 1 && equal) extras.push(`Center to center is ${near(gap + width)}.`);
+        if (gap !== null) extras.push(exactGap(gap) + spacerDrift(gap, pieces.length));
         if (finding && trimLater && flushGap !== null && overhang > 0.03) {
-            extras.push(`To finish flush with nothing to trim, use the same ${pieces.length} pieces with ${near(flushGap)} gaps.${spacerDrift(flushGap, pieces.length)}`);
+            extras.push(`To finish flush with nothing to trim, use the same ${pieces.length} pieces with ${near(flushGap)} gaps.${exactGap(flushGap)}${spacerDrift(flushGap, pieces.length)}`);
         }
-        $("extras").textContent = extras.join(" ");
+        $("extras").textContent = extras.map(text => text.trim()).filter(Boolean).join(" ");
 
         const outside = x => x < -1e-9 || (ends === "split" && x > total + 1e-9);
         $("marks").innerHTML = pieces.map((p, i) => `<tr><td>${i + 1}</td>`

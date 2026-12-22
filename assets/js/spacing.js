@@ -4,30 +4,31 @@
 */
 (function (root) {
 
-    // Rounds to the nearest 1/16". style "ft" gives 3' 9", otherwise 45".
-    function formatLength(inches, style) {
-        let sixteenths = Math.round(Math.abs(inches) * 16);
-        const sign = inches < 0 && sixteenths > 0 ? "-" : "";
+    // Rounds to the nearest 1/16", or to 1/parts" if given.
+    // style "ft" gives 3' 9", otherwise 45".
+    function formatLength(inches, style, parts = 16) {
+        let units = Math.round(Math.abs(inches) * parts);
+        const sign = inches < 0 && units > 0 ? "-" : "";
 
         let feet = 0;
         if (style === "ft") {
-            feet = Math.floor(sixteenths / 192);
-            sixteenths -= feet * 192;
+            feet = Math.floor(units / (12 * parts));
+            units -= feet * 12 * parts;
         }
 
-        const whole = Math.floor(sixteenths / 16);
-        let top = sixteenths % 16;
-        let bottom = 16;
+        const whole = Math.floor(units / parts);
+        let top = units % parts;
+        let bottom = parts;
         while (top > 0 && top % 2 === 0) {
             top /= 2;
             bottom /= 2;
         }
 
-        const parts = [];
-        if (whole > 0) parts.push(whole);
-        if (top > 0) parts.push(`${top}/${bottom}`);
+        const words = [];
+        if (whole > 0) words.push(whole);
+        if (top > 0) words.push(`${top}/${bottom}`);
 
-        const inchText = parts.length ? parts.join(" ") + '"' : "";
+        const inchText = words.length ? words.join(" ") + '"' : "";
         const feetText = feet > 0 ? feet + "'" : "";
         return sign + ([feetText, inchText].filter(Boolean).join(" ") || '0"');
     }

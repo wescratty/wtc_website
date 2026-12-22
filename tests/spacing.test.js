@@ -66,6 +66,8 @@ test("writes measurements the way a tape reads", () => {
     assert.equal(formatLength(27 / 7), '3 7/8"');
     assert.equal(formatLength(11.99, "ft"), "1'");
     assert.equal(formatLength(0), '0"');
+    assert.equal(formatLength(13 / 49, "in", 64), '17/64"');
+    assert.equal(formatLength(0.25, "in", 64), '1/4"');
 });
 
 const deck = { total: 288, width: 5.5, maxGap: 5 / 16 };
