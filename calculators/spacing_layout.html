@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Even Spacing Calculator | WTC Montana Construction</title>
+<meta name="description" content="Space windows, pictures, lights, or posts evenly across a wall. Get the gap and the tape marks for every piece.">
+<!-- Draft: remove this noindex when the page replaces spacing_calculator.html -->
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="../css/style.css">
+<style>
+.even { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 36px; }
+.even label, .even legend { display: block; font-weight: 700; color: var(--navy); font-size: 0.95rem; padding: 0; }
+.even .field { margin: 0 0 20px; padding: 0; border: 0; min-width: 0; }
+.even input[type=text], .even input[type=number], .even select {
+    width: 100%; min-height: 46px; margin-top: 6px; padding: 8px 12px;
+    font: inherit; font-size: 1.05rem; color: var(--text);
+    background: #fff; border: 1px solid #8d929c; border-radius: 4px;
+}
+.even input:focus-visible, .even select:focus-visible { outline: 3px solid var(--gold); outline-offset: 1px; }
+.even input[aria-invalid=true] { border-color: #b3261e; border-width: 2px; }
+.even .note { margin: 5px 0 0; font-size: 0.85rem; color: var(--text-muted); }
+.even .check { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 600; cursor: pointer; }
+.even .check input { width: 20px; height: 20px; accent-color: var(--navy); }
+#mixedList { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 12px; }
+#answer { margin: 0; font-size: 1.05rem; color: var(--text-muted); }
+#answer strong { display: block; font-size: clamp(2.2rem, 7vw, 3.2rem); line-height: 1.1; color: var(--navy); }
+#diagram { display: block; width: 100%; margin: 22px 0 6px; }
+.marks-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 6px 20px; margin-top: 22px; }
+.marks-head h2 { margin: 0; font-size: 1.15rem; color: var(--navy); }
+.marks { width: 100%; margin-top: 10px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.marks th, .marks td { padding: 9px 6px; text-align: right; border-bottom: 1px solid var(--border); white-space: nowrap; }
+.marks th { font-size: 0.85rem; color: var(--text-muted); }
+.marks th:first-child, .marks td:first-child { text-align: left; }
+#problem { padding: 14px 16px; border: 1px solid #b3261e; border-radius: 6px; background: #fdf1f0; color: #7d1a14; }
+.even [hidden] { display: none !important; }
+@media (max-width: 760px) {
+    .even { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+    .calc-wrap { padding: 20px 16px; }
+    .marks { font-size: 0.8rem; }
+    .marks th { font-size: 0.75rem; }
+    .marks th, .marks td { padding: 9px 3px; }
+}
+</style>
+</head>
+<body>
+<header class="site-header">
+  <div class="container">
+    <a href="../index.html" class="brand">
+      <img class="logo" src="../assets/logo/wtc-montana-logo-white.png" alt="WTC Montana LLC Construction">
+      <span class="brand-tagline">Bitterroot Valley, MT</span>
+    </a>
+    <nav class="main-nav">
+      <a href="../index.html">Home</a>
+      <a href="../about.html">About</a>
+      <a href="../services/index.html">Services</a>
+      <a href="../portfolio.html">Portfolio</a>
+      <a href="../tools.html" class="current">Tools</a>
+      <a href="../resources.html">Resources</a>
+      <a href="../contact.html">Contact</a>
+      <a href="tel:+14063605446" class="header-phone">(406) 360-5446</a>
+    </nav>
+  </div>
+</header>
+<div class="page-intro">
+  <div class="container">
+    <h1>Even Spacing Calculator</h1>
+    <p>You know how many you have. Find the gap, and where to mark the wall.</p>
+  </div>
+</div>
+<section>
+  <div class="container">
+    <div class="calc-wrap even">
+
+      <form id="inputs" autocomplete="off">
+        <div class="field">
+          <label for="total">Total space</label>
+          <input type="text" id="total" value="24'" aria-describedby="totalNote">
+          <p class="note" id="totalNote"></p>
+        </div>
+
+        <div class="field">
+          <label for="count">How many pieces</label>
+          <input type="number" id="count" value="3" min="1" max="100" step="1" inputmode="numeric">
+        </div>
+
+        <div class="field">
+          <div id="sameWidth">
+            <label for="width">Width of each piece</label>
+            <input type="text" id="width" value="3'" aria-describedby="widthNote">
+            <p class="note" id="widthNote"></p>
+          </div>
+          <div id="mixedList" hidden></div>
+          <label class="check"><input type="checkbox" id="mixed"> They're different widths</label>
+        </div>
+
+        <div class="field">
+          <label for="ends">Gap at each end</label>
+          <select id="ends">
+            <option value="same">Same as the middle gaps</option>
+            <option value="half">Half of a middle gap</option>
+            <option value="none">None, tight to the ends</option>
+            <option value="set">A size I pick</option>
+          </select>
+        </div>
+
+        <div class="field" id="endSizeField" hidden>
+          <label for="endSize">End gap size</label>
+          <input type="text" id="endSize" value="2'" aria-describedby="endSizeNote">
+          <p class="note" id="endSizeNote"></p>
+        </div>
+
+        <p class="note">Type it how you'd write it: 24', 3' 2 1/2", or 38.5. A plain number is inches.</p>
+        <p class="note">For windows with trim, use the width to the outside of the trim if that's what should look even.</p>
+      </form>
+
+      <div>
+        <p id="problem" role="alert" hidden></p>
+        <div id="result">
+          <p id="answer" aria-live="polite"></p>
+          <svg id="diagram" role="img" aria-label="Scale drawing of the layout"></svg>
+          <div class="marks-head">
+            <h2>Tape marks from the left end</h2>
+            <label>Show in
+              <select id="units">
+                <option value="in">Inches</option>
+                <option value="ft">Feet and inches</option>
+              </select>
+            </label>
+          </div>
+          <div style="overflow-x:auto"><table class="marks">
+            <thead><tr><th>Piece</th><th>Left edge</th><th>Center</th><th>Right edge</th></tr></thead>
+            <tbody id="marks"></tbody>
+          </table></div>
+          <p class="note" id="rounding">Rounded to the nearest 1/16". Each mark is rounded on its own, so the error never adds up across the wall.</p>
+        </div>
+      </div>
+
+    </div>
+    <p style="text-align:center;margin-top:20px;"><a href="../tools.html">&larr; Back to all tools</a></p>
+  </div>
+</section>
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-brand">
+      <img src="../assets/logo/wtc-montana-logo-white.png" alt="WTC Montana LLC Construction" style="height:28px;">
+      <p>Building in the Bitterroot Valley for over 30 years.<br>Serving Hamilton to Stevensville, south to Darby, MT (Bitterroot Valley).</p>
+    </div>
+    <div>
+      <h4>Contact</h4>
+      <ul>
+        <li><a href="tel:+14063605446">(406) 360-5446</a></li>
+        <li><a href="../contact.html">Let's talk</a></li>
+      </ul>
+    </div>
+    <div>
+      <h4>Services</h4>
+      <ul>
+        <li><a href="../services/drafting-design.html">Drafting &amp; Design</a></li>
+        <li><a href="../services/new-build.html">New Build</a></li>
+        <li><a href="../services/remodels-additions.html">Remodels &amp; Additions</a></li>
+        <li><a href="../services/maintenance-handyman.html">Maintenance / Handyman</a></li>
+        <li><a href="../services/foundations-flatwork.html">Foundations &amp; Flatwork</a></li>
+      </ul>
+    </div>
+    <div>
+      <h4>Site</h4>
+      <ul>
+        <li><a href="../portfolio.html">Portfolio</a></li>
+        <li><a href="../tools.html">Free Tools &amp; Calculators</a></li>
+        <li><a href="../resources.html">Resources</a></li>
+        <li><a href="../about.html">About</a></li>
+      </ul>
+    </div>
+    <div>
+      <h4>Local Partners</h4>
+      <ul>
+        <li>
+          <a href="https://twinflowerscleaning.squarespace.com/" target="_blank" rel="noopener noreferrer" class="footer-partner-link">
+            <img src="../assets/partners/twinflowers-cleaning-logo.png" alt="Twin Flowers Cleaning Co. logo" class="footer-partner-logo">
+            <span>Twin Flowers Cleaning &#8599;</span>
+          </a>
+        </li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer-bottom">&copy; WTC Montana LLC Construction &mdash; Serving the Bitterroot Valley, Montana</div>
+</footer>
+<script src="../assets/js/spacing.js"></script>
+<script>
+{
+    const { parseLength, formatLength, isExact, solveEvenSpacing } = window.Spacing;
+    const $ = id => document.getElementById(id);
+    const MAX_PIECES = 100;
+
+    let layout = null;   // last good answer, kept so a resize can redraw it
+
+    // Reads a measurement box and shows how it was understood underneath.
+    function readLength(input, note) {
+        const value = parseLength(input.value);
+        input.setAttribute("aria-invalid", value === null);
+        if (note) {
+            note.textContent = value === null
+                ? "Can't read that. Try something like 3' 2 1/2\"."
+                : `Reads as ${formatLength(value)}` + (value >= 12 ? ` (${formatLength(value, "ft")})` : "");
+        }
+        return value;
+    }
+
+    function readCount() {
+        const count = Number($("count").value);
+        const ok = Number.isInteger(count) && count >= 1 && count <= MAX_PIECES;
+        $("count").setAttribute("aria-invalid", !ok);
+        return ok ? count : null;
+    }
+
+    // One width box per piece. Keeps what was typed when the count changes.
+    function syncMixedList(count) {
+        const list = $("mixedList");
+        while (list.children.length > count) list.lastElementChild.remove();
+        while (list.children.length < count) {
+            const label = document.createElement("label");
+            const input = document.createElement("input");
+            input.type = "text";
+            input.id = "width" + (list.children.length + 1);
+            input.value = $("width").value;
+            label.append(`Piece ${list.children.length + 1}`, input);
+            list.append(label);
+        }
+    }
+
+    function readWidths(count) {
+        if (!$("mixed").checked) {
+            return Array(count).fill(readLength($("width"), $("widthNote")));
+        }
+        syncMixedList(count);
+        return [...$("mixedList").querySelectorAll("input")].map(input => readLength(input));
+    }
+
+    function showProblem(message) {
+        layout = null;
+        $("problem").textContent = message;
+        $("problem").hidden = false;
+        $("result").hidden = true;
+    }
+
+    const both = inches => formatLength(inches)
+        + (inches >= 12 ? ` (${formatLength(inches, "ft")})` : "");
+
+    function update() {
+        const mixed = $("mixed").checked;
+        const ends = $("ends").value;
+        $("sameWidth").hidden = mixed;
+        $("mixedList").hidden = !mixed;
+        $("endSizeField").hidden = ends !== "set";
+
+        const total = readLength($("total"), $("totalNote"));
+        const count = readCount();
+        const endSize = ends === "set" ? readLength($("endSize"), $("endSizeNote")) : 0;
+
+        if (count === null) return showProblem(`Enter how many pieces, from 1 to ${MAX_PIECES}.`);
+        const widths = readWidths(count);
+        if (total === null || endSize === null || widths.includes(null)) {
+            return showProblem("One of the measurements can't be read. It's outlined in red.");
+        }
+
+        const answer = solveEvenSpacing({ total, widths, ends, endSize });
+        if (answer.error) {
+            const typed = $("total").value.trim();
+            const meantFeet = answer.tooBig && /^[\d.]+$/.test(typed)
+                && !solveEvenSpacing({ total: total * 12, widths, ends, endSize }).error;
+            return showProblem(answer.error
+                + (meantFeet ? ` The total space reads as ${typed} inches. Did you mean ${typed}'?` : ""));
+        }
+
+        layout = { total, ...answer };
+        $("problem").hidden = true;
+        $("result").hidden = false;
+        render();
+    }
+
+    function render() {
+        const { gap, end, pieces } = layout;
+        const units = $("units").value;
+
+        const main = gap === null ? end : gap;
+        const about = isExact(main) ? "" : "About ";
+        const strong = document.createElement("strong");
+        strong.textContent = about + both(main);
+        let caption = "between pieces";
+        if (gap === null) caption = "on each side, piece centered";
+        else if (Math.abs(end - gap) < 1e-9) caption = "between pieces and at both ends";
+        else if (end < 1e-9) caption = "between pieces, none at the ends";
+        else caption = `between pieces, ${isExact(end) ? "" : "about "}${both(end)} at each end`;
+        $("answer").replaceChildren(strong, caption);
+
+        $("marks").innerHTML = pieces.map((p, i) => `<tr><td>${i + 1}</td>`
+            + [p.left, p.center, p.right].map(x => `<td>${formatLength(x, units)}</td>`).join("")
+            + "</tr>").join("");
+
+        $("rounding").hidden = pieces.every(p => [p.left, p.center, p.right].every(isExact));
+        draw();
+    }
+
+    // Everything here is drawn to scale; labels are left off where they won't fit.
+    function draw() {
+        if (!layout) return;
+        const svg = $("diagram");
+        const width = svg.clientWidth;
+        if (!width) return;
+
+        const { total, pieces } = layout;
+        const height = 150, top = 8, wallHeight = 92, pad = 1;
+        const x = inches => pad + inches / total * (width - pad * 2);
+        const fits = (text, room) => text.length * 7.2 + 4 <= room;
+
+        let shapes = `<rect x="${pad}" y="${top}" width="${width - pad * 2}" height="${wallHeight}" fill="#e0e0db" stroke="#1a2740"/>`;
+
+        pieces.forEach((p, i) => {
+            const w = x(p.right) - x(p.left);
+            shapes += `<rect x="${x(p.left)}" y="${top + 16}" width="${w}" height="${wallHeight - 32}" fill="#253551"/>`;
+            if (fits(String(i + 1), w)) {
+                shapes += `<text x="${x(p.center)}" y="${top + wallHeight / 2 + 6}" text-anchor="middle" font-size="17" font-weight="700" fill="#fff">${i + 1}</text>`;
+            }
+        });
+
+        const edges = [0, ...pieces.flatMap(p => [p.left, p.right]), total];
+        const lineY = top + wallHeight + 16;
+        for (let i = 0; i < edges.length; i += 2) {
+            const a = x(edges[i]), b = x(edges[i + 1]);
+            if (b - a < 1) continue;
+            shapes += `<path d="M${a} ${lineY - 5}v10M${b} ${lineY - 5}v10M${a} ${lineY}H${b}" stroke="#96692e" stroke-width="1.5" fill="none"/>`;
+            const text = formatLength(edges[i + 1] - edges[i]);
+            if (fits(text, b - a)) {
+                shapes += `<text x="${(a + b) / 2}" y="${lineY + 21}" text-anchor="middle" font-size="13" font-weight="700" fill="#23262b">${text.replace(/"/g, "&quot;")}</text>`;
+            }
+        }
+
+        svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+        svg.setAttribute("height", height);
+        svg.innerHTML = shapes;
+    }
+
+    $("inputs").addEventListener("input", update);
+    $("inputs").addEventListener("submit", event => event.preventDefault());
+    $("units").addEventListener("change", () => layout && render());
+    new ResizeObserver(draw).observe($("diagram"));
+    update();
+}
+</script>
+</body>
+</html>
