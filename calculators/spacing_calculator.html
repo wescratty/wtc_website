@@ -4,9 +4,52 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Spacing Calculator | WTC Montana Construction</title>
-<meta name="description" content="Board and baluster spacing for decking, stair balusters, rafter tails, and T&amp;G ceilings -- pick the layout that matches your job.">
+<meta name="description" content="Space windows, balusters, deck boards, or posts evenly. Get the gap, how many you need, and the tape marks for every piece.">
 <link rel="canonical" href="https://www.wtcmontanaconstruction.com/calculators/spacing_calculator.html">
 <link rel="stylesheet" href="../css/style.css">
+<style>
+.even { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 36px; }
+.even label, .even legend { display: block; font-weight: 700; color: var(--navy); font-size: 0.95rem; padding: 0; }
+.even .field { margin: 0 0 20px; padding: 0; border: 0; min-width: 0; }
+.even input[type=text], .even input[type=number], .even select {
+    width: 100%; min-height: 46px; margin-top: 6px; padding: 8px 12px;
+    font: inherit; font-size: 1.05rem; color: var(--text);
+    background: #fff; border: 1px solid #8d929c; border-radius: 4px;
+}
+.even input:focus-visible, .even select:focus-visible { outline: 3px solid var(--gold); outline-offset: 1px; }
+.even input[aria-invalid=true] { border-color: #b3261e; border-width: 2px; }
+.even .note { margin: 5px 0 0; font-size: 0.85rem; color: var(--text-muted); }
+.even .check { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 600; cursor: pointer; }
+.even .check input { width: 20px; height: 20px; accent-color: var(--navy); }
+.tape { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 8px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.tape label { font-size: 0.8rem; font-weight: 400; color: var(--text-muted); margin-top: 4px; }
+.tape input[type=number], .tape select { margin-top: 2px; }
+.tape select { padding-right: 2px; }
+#mixedList { display: grid; gap: 14px; }
+#answer { margin: 0; font-size: 1.05rem; color: var(--text-muted); }
+#answer strong { display: block; font-size: clamp(2.2rem, 7vw, 3.2rem); line-height: 1.1; color: var(--navy); }
+#readout { margin: 16px 0 0; }
+#readout div { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 9px 0; border-top: 1px solid var(--border); }
+#readout div:last-child { border-bottom: 1px solid var(--border); }
+#readout dt { color: var(--text-muted); }
+#readout dd { margin: 0; font-size: 1.25rem; font-weight: 700; color: var(--navy); white-space: nowrap; }
+#diagram { display: block; width: 100%; margin: 22px 0 6px; }
+.marks-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 6px 20px; margin-top: 22px; }
+.marks-head h2 { margin: 0; font-size: 1.15rem; color: var(--navy); }
+.marks { width: 100%; margin-top: 10px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.marks th, .marks td { padding: 9px 6px; text-align: right; border-bottom: 1px solid var(--border); white-space: nowrap; }
+.marks th { font-size: 0.85rem; color: var(--text-muted); }
+.marks th:first-child, .marks td:first-child { text-align: left; }
+#problem { padding: 14px 16px; border: 1px solid #b3261e; border-radius: 6px; background: #fdf1f0; color: #7d1a14; }
+.even [hidden] { display: none !important; }
+@media (max-width: 760px) {
+    .even { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+    .calc-wrap { padding: 20px 16px; }
+    .marks { font-size: 0.8rem; }
+    .marks th { font-size: 0.75rem; }
+    .marks th, .marks td { padding: 9px 3px; }
+}
+</style>
 </head>
 <body>
 <header class="site-header">
@@ -30,1059 +73,79 @@
 <div class="page-intro">
   <div class="container">
     <h1>Spacing Calculator</h1>
-    <p>Board and baluster spacing, done the way each job actually gets laid out.</p>
+    <p>Find the gap, how many you need, and where to make your marks.</p>
   </div>
 </div>
 <section>
   <div class="container">
-    <div class="calc-wrap">
-<!--
-  Spacing Calculator -- rebuilt as a use-case picker
-  =====================================================
-  The previous version of this tool had one generic input form (board
-  width / area width / desired gap / max gap) and dumped five layout
-  strategies at once, all computed from those same four numbers. That
-  didn't hold up: decking with a flex overhang, decking ripped tight
-  against a wall, code-max baluster spacing, decorative rafter tails
-  landing on a real on-center layout, and a T&G ceiling are genuinely
-  different problems with different inputs and different things that
-  matter (a baluster layout cares about a code-max gap; an overhang
-  layout doesn't solve for a gap at all, it solves for how much you'll
-  trim off after the fact; rafter tails aren't a "fill the space"
-  problem, they're "land on these stations").
+    <div class="calc-wrap even">
 
-  So: six scenario panels, each with its own inputs/explanation/solver,
-  picked from a card grid up top. A "Compare all six" toggle shows every
-  panel at once (stacked, each independently fillable) for anyone who
-  wants to see several approaches side by side rather than commit to one
-  up front.
--->
-<style>
+      <form id="inputs" autocomplete="off">
+        <div class="field" data-tape="total" data-label="Total space" data-ft="24"></div>
 
-button {
-    padding: 10px 18px;
-    cursor: pointer;
-}
-
-label {
-    display: block;
-    margin-top: 14px;
-    font-weight: 600;
-}
-
-.measurement-input {
-    margin-top: 6px;
-    margin-bottom: 4px;
-}
-
-.measurement-input select {
-    margin-right: 6px;
-}
-
-.field-note {
-    color: #5c6270;
-    font-size: 0.88rem;
-    margin: 4px 0 0 0;
-}
-
-/* Scenario picker grid */
-.scenario-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-    gap: 14px;
-    margin-top: 20px;
-}
-
-.scenario-card {
-    text-align: left;
-    background: #fff;
-    border: 1px solid #ccc;
-    border-radius: 8px;
-    padding: 16px 18px;
-    cursor: pointer;
-    font-family: inherit;
-}
-
-.scenario-card:hover {
-    border-color: var(--gold, #b9863f);
-}
-
-.scenario-card.active {
-    border-color: var(--gold, #b9863f);
-    background: #fff8ec;
-}
-
-.scenario-card h4 {
-    margin: 0 0 6px 0;
-    color: #1a2740;
-}
-
-.scenario-card p {
-    margin: 0;
-    font-size: 0.9rem;
-    color: #444;
-}
-
-.compare-toggle {
-    margin-top: 18px;
-    font-size: 0.92rem;
-    color: #1a2740;
-}
-
-.compare-toggle label {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    font-weight: 600;
-    margin-top: 0;
-    cursor: pointer;
-}
-
-/* Scenario panels */
-.scenario-panel {
-    display: none;
-    margin-top: 34px;
-    padding-top: 30px;
-    border-top: 2px solid #ddd;
-}
-
-.scenario-panel.visible {
-    display: block;
-}
-
-.scenario-intro {
-    background: #fff8ec;
-    border: 1px solid #e8d5ab;
-    border-left: 4px solid var(--gold, #b9863f);
-    border-radius: 6px;
-    padding: 12px 16px;
-    margin-bottom: 20px;
-    font-size: 0.92rem;
-    color: #5a4321;
-}
-
-.scenario-intro strong {
-    color: #1a2740;
-}
-
-.table-wrapper {
-    width: 100%;
-    overflow-x: auto;
-    margin-top: 16px;
-}
-
-.layout-table {
-    width: 100%;
-    min-width: 520px;
-    border-collapse: collapse;
-}
-
-.layout-table th,
-.layout-table td {
-    border: 1px solid #ccc;
-    padding: 10px;
-    text-align: center;
-    white-space: nowrap;
-}
-
-.layout-table th {
-    background: #f5f5f5;
-}
-
-.layout-table tbody tr.recommended {
-    background: #fdf3e0;
-    font-weight: 700;
-}
-
-.result-empty {
-    padding: 14px;
-    border: 1px solid #ddd;
-    margin-top: 16px;
-    border-radius: 6px;
-}
-
-.result-warning {
-    padding: 12px 16px;
-    margin-top: 16px;
-    border: 1px solid #d9a441;
-    background: #fff6e5;
-    color: #6b4a05;
-    border-radius: 6px;
-    font-size: 0.92rem;
-}
-
-.result-note {
-    margin-top: 10px;
-    font-size: 0.88rem;
-    color: #5c6270;
-}
-
-.print-btn {
-    margin-top: 18px;
-    margin-right: 10px;
-    padding: 10px 18px;
-    cursor: pointer;
-    background: #1a2740;
-    color: #fff;
-    border: none;
-    border-radius: 4px;
-    font-size: 0.95rem;
-}
-
-.print-btn:hover {
-    background: #253551;
-}
-
-</style>
-
-<div id="calculator">
-
-    <h2>Spacing Calculator</h2>
-
-    <p>
-        There isn't one "board spacing" problem -- decking, balusters,
-        rafter tails, and ceiling boards all get laid out differently,
-        and the thing that matters (a code-max gap, an overhang you'll
-        trim later, a rip you don't want too thin) changes with the job.
-        Pick the one below that matches what you're doing. Not sure?
-        Use "Compare all six" and fill in a couple to see how they differ.
-    </p>
-
-    <div class="scenario-grid" id="scenarioGrid">
-
-        <button type="button" class="scenario-card" data-scenario="s1" onclick="selectScenario('s1')">
-            <h4>Decking &mdash; Even Reveal</h4>
-            <p>Both edges are free (fascia trim covers the ends). Solve for a consistent gap between boards, equal at both ends.</p>
-        </button>
-
-        <button type="button" class="scenario-card" data-scenario="s2" onclick="selectScenario('s2')">
-            <h4>Decking &mdash; Overhang &amp; Trim</h4>
-            <p>Start flush against the house, run boards long past the outer rim, and snap one chalk line to trim them all at once.</p>
-        </button>
-
-        <button type="button" class="scenario-card" data-scenario="s3" onclick="selectScenario('s3')">
-            <h4>Decking &mdash; Minimum Starter Rip</h4>
-            <p>Butts against a wall on one side. Keeps that starter board from getting ripped down to a thin, weak sliver.</p>
-        </button>
-
-        <button type="button" class="scenario-card" data-scenario="s4" onclick="selectScenario('s4')">
-            <h4>Stair / Deck Balusters</h4>
-            <p>Packs in the most balusters possible while keeping every gap under your code's maximum spacing.</p>
-        </button>
-
-        <button type="button" class="scenario-card" data-scenario="s5" onclick="selectScenario('s5')">
-            <h4>Decorative Rafter Tails</h4>
-            <p>Places decorative tails at real on-center stations so they read as structural, not just evenly smeared across the fascia.</p>
-        </button>
-
-        <button type="button" class="scenario-card" data-scenario="s6" onclick="selectScenario('s6')">
-            <h4>Tongue &amp; Groove Ceiling</h4>
-            <p>Zero-gap board layout, with a check on how thin that last board against the wall ends up.</p>
-        </button>
-
-    </div>
-
-    <div class="compare-toggle">
-        <label>
-            <input type="checkbox" id="compareAllToggle" onchange="toggleCompareAll()">
-            Compare all six side by side instead
-        </label>
-    </div>
-
-    <!-- ================= Scenario 1: Decking, Even Reveal ================= -->
-    <div class="scenario-panel" id="panel-s1">
-
-        <h3>Decking &mdash; Even Reveal</h3>
-
-        <div class="scenario-intro">
-            <strong>Use this when:</strong> both edges of the deck field are free (a picture-frame border, fascia
-            board, or open edge will cover whatever the end gap comes out to). This solves for one consistent
-            gap that repeats between every board AND at both ends -- the most common decking layout.
+        <div class="field">
+          <label for="count">How many pieces</label>
+          <input type="number" id="count" value="3" min="1" max="500" step="1" inputmode="numeric" aria-describedby="countNote">
+          <p class="note" id="countNote">Leave this blank to have it figured out from your largest gap.</p>
         </div>
 
-        <label>Board Width</label>
-        <div id="s1BoardWidthInputs"></div>
-        <p class="field-note">Actual width, not nominal -- a 5/4x6 or 2x6 board is usually 5 1/2" actual.</p>
-
-        <label>Total Width to Fill</label>
-        <div id="s1TotalWidthInputs"></div>
-
-        <label>Target Gap</label>
-        <div id="s1TargetGapInputs"></div>
-
-        <label>Acceptable Gap Range, up to</label>
-        <div id="s1MaxGapInputs"></div>
-        <p class="field-note">The calculator looks for a board count whose resulting gap lands between your target and this upper limit -- decking gaps are commonly 3/16" to 1/4".</p>
-
-        <button type="button" onclick="calcScenario1()">Calculate</button>
-
-        <div id="s1Result"></div>
-
-    </div>
-
-    <!-- ================= Scenario 2: Decking, Overhang & Trim ================= -->
-    <div class="scenario-panel" id="panel-s2">
-
-        <h3>Decking &mdash; Overhang &amp; Trim</h3>
-
-        <div class="scenario-intro">
-            <strong>Use this when:</strong> one edge is fixed (against the house/ledger) and the other is a free
-            outer edge (rim joist, fascia) you'll snap a line across and trim flush after the boards are down.
-            This does not solve for an exact-fit gap -- it tells you how many boards you need and how much
-            will hang past the edge to be trimmed off.
+        <div class="field" id="maxGapField" hidden>
+          <div data-tape="maxGap" data-label="Largest gap allowed" data-fraction="5/16"></div>
+          <p class="note">For balusters, check your local code, then enter a little less than the limit, like 3 7/8" for a 4" limit. Marks are rounded to 1/16", so a gap right at the limit could end up over it.</p>
         </div>
 
-        <label>Board Width</label>
-        <div id="s2BoardWidthInputs"></div>
-
-        <label>Gap Between Boards</label>
-        <div id="s2GapInputs"></div>
-        <p class="field-note">A fixed gap this time, not a range -- this method doesn't adjust the gap to fit.</p>
-
-        <label>Distance to Cover (house to outer edge)</label>
-        <div id="s2TotalWidthInputs"></div>
-
-        <label>Max Overhang You're OK Trimming Off</label>
-        <div id="s2MaxOverhangInputs"></div>
-
-        <button type="button" onclick="calcScenario2()">Calculate</button>
-
-        <div id="s2Result"></div>
-
-    </div>
-
-    <!-- ================= Scenario 3: Decking, Minimum Starter Rip ================= -->
-    <div class="scenario-panel" id="panel-s3">
-
-        <h3>Decking &mdash; Minimum Starter Rip</h3>
-
-        <div class="scenario-intro">
-            <strong>Use this when:</strong> one edge butts a wall and the layout needs a ripped starter board
-            against it. This finds a gap (within your range) that keeps that starter board at or above a
-            minimum width, instead of leaving you with an unusably thin, weak sliver against the wall.
+        <div class="field">
+          <div id="sameWidth" data-tape="width" data-label="Width of each piece" data-ft="3"></div>
+          <div id="mixedList" hidden></div>
+          <label class="check" id="mixedOption"><input type="checkbox" id="mixed"> They're different widths</label>
         </div>
 
-        <label>Full Board Width</label>
-        <div id="s3BoardWidthInputs"></div>
-
-        <label>Total Width to Fill</label>
-        <div id="s3TotalWidthInputs"></div>
-
-        <label>Target Gap</label>
-        <div id="s3TargetGapInputs"></div>
-
-        <label>Acceptable Gap Range, up to</label>
-        <div id="s3MaxGapInputs"></div>
-
-        <label>Minimum Acceptable Starter Rip Width</label>
-        <div id="s3MinRipInputs"></div>
-        <p class="field-note">Common rule of thumb: don't rip a board down to less than about 2".</p>
-
-        <button type="button" onclick="calcScenario3()">Calculate</button>
-
-        <div id="s3Result"></div>
-
-    </div>
-
-    <!-- ================= Scenario 4: Balusters ================= -->
-    <div class="scenario-panel" id="panel-s4">
-
-        <h3>Stair &amp; Deck Balusters &mdash; Code Max Gap</h3>
-
-        <div class="scenario-intro">
-            <strong>Use this when:</strong> you need to fit balusters (or slats) between two fixed posts/newels
-            while keeping every gap at or under a code-maximum spacing. Maximizes baluster count for the
-            tightest legal gap, and also shows a couple of slightly airier (but still legal) alternatives.
+        <div class="field">
+          <label for="ends">At the ends</label>
+          <select id="ends">
+            <option value="same">Same gap as the middle</option>
+            <option value="half">Half of a middle gap</option>
+            <option value="none">No gap, tight at both ends</option>
+            <option value="over">Tight one end, overhang other</option>
+            <option value="split">Half posts at each end</option>
+            <option value="set">A gap size I pick</option>
+          </select>
         </div>
 
-        <label>Baluster Width</label>
-        <div id="s4BalusterWidthInputs"></div>
+        <div class="field" id="endSizeField" data-tape="endSize" data-label="End gap size" data-ft="2" hidden></div>
 
-        <label>Clear Opening Width (post to post)</label>
-        <div id="s4OpeningWidthInputs"></div>
-
-        <label>Code Maximum Gap</label>
-        <div id="s4MaxGapInputs"></div>
-        <p class="field-note">IRC guards are commonly a 4" sphere rule (max gap 4"); stair guards sometimes allow up to 4 3/8". Always confirm your local code.</p>
-
-        <button type="button" onclick="calcScenario4()">Calculate</button>
-
-        <div id="s4Result"></div>
-
-    </div>
-
-    <!-- ================= Scenario 5: Rafter Tails ================= -->
-    <div class="scenario-panel" id="panel-s5">
-
-        <h3>Decorative Rafter Tails &mdash; On Layout</h3>
-
-        <div class="scenario-intro">
-            <strong>Use this when:</strong> adding decorative (non-structural) rafter tails to a fascia and you
-            want them to land on real on-center stations -- like the actual rafter layout, or every other/third
-            station of it -- so they read as structural framing instead of evenly-smeared decoration. This isn't
-            a "fill the gap" problem: it lists the actual station marks, since a real on-center layout almost
-            never divides evenly into the wall length.
+        <div class="field" id="overhangField" hidden>
+          <div data-tape="overhang" data-label="Overhang you want"></div>
+          <p class="note" id="overhangNote"></p>
         </div>
 
-        <label>Total Run (wall / fascia length)</label>
-        <div id="s5TotalRunInputs"></div>
+        <p class="note">For windows with trim, use the width to the outside of the trim if that's what should look even.</p>
+      </form>
 
-        <label>On-Center Spacing</label>
-        <div class="measurement-input">
-            <select id="s5OnCenter" onchange="toggleCustomOC()">
-                <option value="12">12" o.c.</option>
-                <option value="16" selected>16" o.c.</option>
-                <option value="19.2">19.2" o.c. (5 trusses per 8')</option>
-                <option value="24">24" o.c.</option>
-                <option value="custom">Custom&hellip;</option>
-            </select>
+      <div>
+        <p id="problem" role="alert" hidden></p>
+        <div id="result">
+          <p id="answer" aria-live="polite"></p>
+          <dl id="readout"></dl>
+          <svg id="diagram" role="img" aria-label="Scale drawing of the layout"></svg>
+          <p class="note" id="zoomNote" hidden>Close-up of both ends. The pieces in between are left out.</p>
+          <div class="marks-head">
+            <h2>Tape marks from the left end</h2>
+            <label>Show in
+              <select id="units">
+                <option value="in">Inches</option>
+                <option value="ft">Feet and inches</option>
+              </select>
+            </label>
+          </div>
+          <div style="overflow-x:auto"><table class="marks">
+            <thead><tr><th>Piece</th><th>Left edge</th><th>Center</th><th>Right edge</th></tr></thead>
+            <tbody id="marks"></tbody>
+          </table></div>
+          <p class="note" id="outside">Piece 1 and the last piece are centered on the ends, so half of each is past the edge. A dash means that side is outside the space.</p>
+          <p class="note" id="rounding">Rounded to the nearest 1/16". Each mark is rounded on its own, so the error never adds up across the wall.</p>
         </div>
-        <div id="s5CustomOCInputs" style="display:none;">
-            <label>Custom Spacing</label>
-            <div id="s5CustomOCSpinner"></div>
-        </div>
-
-        <label>Show Every Nth Station</label>
-        <div class="measurement-input">
-            <input type="number" id="s5SkipN" min="1" step="1" value="1" style="width:80px;padding:6px;">
-        </div>
-        <p class="field-note">Leave at 1 to match the real rafter layout exactly, or use 2/3/etc. for a sparser decorative pattern (e.g. every other rafter).</p>
-
-        <button type="button" onclick="calcScenario5()">Calculate</button>
-
-        <div id="s5Result"></div>
-
-    </div>
-
-    <!-- ================= Scenario 6: T&G Ceiling ================= -->
-    <div class="scenario-panel" id="panel-s6">
-
-        <h3>Tongue &amp; Groove Ceiling Boards</h3>
-
-        <div class="scenario-intro">
-            <strong>Use this when:</strong> laying T&amp;G board with no visible gap by design. This packs boards
-            edge to edge and checks whether the final board against the wall comes out wide enough to be worth
-            installing, both as a single rip at one wall and split evenly at both walls.
-        </div>
-
-        <label>Board Actual Coverage Width</label>
-        <div id="s6BoardWidthInputs"></div>
-        <p class="field-note">Face-to-face reveal width, not the nominal size -- a "1x6" T&amp;G profile typically covers about 5 1/8" to 5 1/2" depending on the mill. Measure a sample board if you're not sure.</p>
-
-        <label>Ceiling Width</label>
-        <div id="s6CeilingWidthInputs"></div>
-
-        <label>Minimum Acceptable Rip Width</label>
-        <div id="s6MinRipInputs"></div>
-
-        <button type="button" onclick="calcScenario6()">Calculate</button>
-
-        <div id="s6Result"></div>
-
-    </div>
-
-</div>
-
-<script>
-
-// ============================================================
-// Shared helpers (imperial spinners, decimal-inches conversion,
-// fraction formatting) -- same pattern used across every
-// calculator on this site.
-// ============================================================
-
-function getImperialSpinners(id) {
-
-    const fractions = [
-        "0", "1/16", "1/8", "3/16", "1/4", "5/16", "3/8", "7/16",
-        "1/2", "9/16", "5/8", "11/16", "3/4", "13/16", "7/8", "15/16"
-    ];
-
-    let feetOptions = "";
-    for (let i = 0; i <= 30; i++) {
-        feetOptions += `<option value="${i}">${i} ft</option>`;
-    }
-
-    let inchOptions = "";
-    for (let i = 0; i <= 11; i++) {
-        inchOptions += `<option value="${i}">${i} in</option>`;
-    }
-
-    let fractionOptions = "";
-    for (const fraction of fractions) {
-        fractionOptions += `<option value="${fraction}">${fraction}</option>`;
-    }
-
-    return `
-        <div class="measurement-input">
-            <select id="${id}Feet">${feetOptions}</select>
-            <select id="${id}Inches">${inchOptions}</select>
-            <select id="${id}Fraction">${fractionOptions}</select>
-        </div>
-    `;
-}
-
-function addImperial(ft, inch, frac) {
-    let fracToDec = 0;
-    if (frac !== "0") {
-        const [n, d] = frac.split("/").map(Number);
-        fracToDec = n / d;
-    }
-    return (ft * 12) + inch + fracToDec;
-}
-
-function readSpinner(id) {
-    return addImperial(
-        parseFloat(document.getElementById(id + "Feet").value) || 0,
-        parseFloat(document.getElementById(id + "Inches").value) || 0,
-        document.getElementById(id + "Fraction").value
-    );
-}
-
-function formatInches(decimalInches) {
-
-    if (decimalInches < 0) {
-        return "-" + formatInches(-decimalInches);
-    }
-
-    const whole = Math.floor(decimalInches);
-    const fraction = decimalInches - whole;
-    const denominator = 32;
-
-    let numerator = Math.round(fraction * denominator);
-
-    if (numerator === denominator) {
-        return `${whole + 1}"`;
-    }
-
-    function gcd(a, b) {
-        return b ? gcd(b, a % b) : a;
-    }
-
-    const divisor = gcd(numerator, denominator) || 1;
-    const simplifiedNum = numerator / divisor;
-    const simplifiedDen = denominator / divisor;
-
-    if (numerator === 0) {
-        return `${whole}"`;
-    }
-
-    return `${whole} ${simplifiedNum}/${simplifiedDen}"`;
-}
-
-// Build every spinner group up front.
-[
-    ["s1BoardWidth", "s1BoardWidthInputs"],
-    ["s1TotalWidth", "s1TotalWidthInputs"],
-    ["s1TargetGap", "s1TargetGapInputs"],
-    ["s1MaxGap", "s1MaxGapInputs"],
-
-    ["s2BoardWidth", "s2BoardWidthInputs"],
-    ["s2Gap", "s2GapInputs"],
-    ["s2TotalWidth", "s2TotalWidthInputs"],
-    ["s2MaxOverhang", "s2MaxOverhangInputs"],
-
-    ["s3BoardWidth", "s3BoardWidthInputs"],
-    ["s3TotalWidth", "s3TotalWidthInputs"],
-    ["s3TargetGap", "s3TargetGapInputs"],
-    ["s3MaxGap", "s3MaxGapInputs"],
-    ["s3MinRip", "s3MinRipInputs"],
-
-    ["s4BalusterWidth", "s4BalusterWidthInputs"],
-    ["s4OpeningWidth", "s4OpeningWidthInputs"],
-    ["s4MaxGap", "s4MaxGapInputs"],
-
-    ["s5TotalRun", "s5TotalRunInputs"],
-    ["s5CustomOC", "s5CustomOCSpinner"],
-
-    ["s6BoardWidth", "s6BoardWidthInputs"],
-    ["s6CeilingWidth", "s6CeilingWidthInputs"],
-    ["s6MinRip", "s6MinRipInputs"]
-
-].forEach(([id, targetId]) => {
-    document.getElementById(targetId).innerHTML = getImperialSpinners(id);
-});
-
-// Sensible non-zero defaults so a first-time Calculate click doesn't
-// just show "no solutions found" from every field reading zero.
-function setSpinner(id, ft, inch, frac) {
-    document.getElementById(id + "Feet").value = ft;
-    document.getElementById(id + "Inches").value = inch;
-    document.getElementById(id + "Fraction").value = frac;
-}
-
-setSpinner("s1BoardWidth", 0, 5, "1/2");
-setSpinner("s1TotalWidth", 12, 0, "0");
-setSpinner("s1TargetGap", 0, 0, "3/16");
-setSpinner("s1MaxGap", 0, 0, "5/16");
-
-setSpinner("s2BoardWidth", 0, 5, "1/2");
-setSpinner("s2Gap", 0, 0, "1/4");
-setSpinner("s2TotalWidth", 12, 0, "0");
-setSpinner("s2MaxOverhang", 0, 2, "0");
-
-setSpinner("s3BoardWidth", 0, 5, "1/2");
-setSpinner("s3TotalWidth", 12, 0, "0");
-setSpinner("s3TargetGap", 0, 0, "3/16");
-setSpinner("s3MaxGap", 0, 0, "5/16");
-setSpinner("s3MinRip", 0, 2, "0");
-
-setSpinner("s4BalusterWidth", 0, 1, "1/2");
-setSpinner("s4OpeningWidth", 3, 0, "0");
-setSpinner("s4MaxGap", 0, 4, "0");
-
-setSpinner("s5TotalRun", 24, 0, "0");
-setSpinner("s5CustomOC", 0, 16, "0");
-
-setSpinner("s6BoardWidth", 0, 5, "1/4");
-setSpinner("s6CeilingWidth", 12, 0, "0");
-setSpinner("s6MinRip", 0, 1, "1/2");
-
-function toggleCustomOC() {
-    const isCustom = document.getElementById("s5OnCenter").value === "custom";
-    document.getElementById("s5CustomOCInputs").style.display = isCustom ? "block" : "none";
-}
-
-// ============================================================
-// Scenario picker / compare-all toggle
-// ============================================================
-
-function selectScenario(id) {
-
-    document.querySelectorAll(".scenario-panel").forEach(panel => {
-        panel.classList.toggle("visible", panel.id === "panel-" + id);
-    });
-
-    document.querySelectorAll(".scenario-card").forEach(card => {
-        card.classList.toggle("active", card.dataset.scenario === id);
-    });
-
-    document.getElementById("compareAllToggle").checked = false;
-
-    const panel = document.getElementById("panel-" + id);
-    if (panel) {
-        panel.scrollIntoView({ behavior: "smooth", block: "start" });
-    }
-}
-
-function toggleCompareAll() {
-
-    const compareAll = document.getElementById("compareAllToggle").checked;
-
-    document.querySelectorAll(".scenario-panel").forEach(panel => {
-        panel.classList.toggle("visible", compareAll);
-    });
-
-    document.querySelectorAll(".scenario-card").forEach(card => {
-        card.classList.toggle("active", compareAll);
-    });
-}
-
-// ============================================================
-// Shared table renderer
-// ============================================================
-
-function renderResultTable(headers, rows, recommendedIndex) {
-
-    if (!rows.length) {
-        return `<div class="result-empty">No valid layouts found with these inputs -- try widening the gap range, lowering the minimum, or double-checking the total width.</div>`;
-    }
-
-    const rowsHtml = rows.map((cells, i) => `
-        <tr class="${i === recommendedIndex ? "recommended" : ""}">
-            ${cells.map(c => `<td>${c}</td>`).join("")}
-        </tr>
-    `).join("");
-
-    return `
-        <div class="table-wrapper">
-            <table class="layout-table">
-                <thead><tr>${headers.map(h => `<th>${h}</th>`).join("")}</tr></thead>
-                <tbody>${rowsHtml}</tbody>
-            </table>
-        </div>
-    `;
-}
-
-// ============================================================
-// Scenario 1: Decking, Even Reveal
-// Equal gap at both ends AND between every board -- classic
-// "solve for the gap that fills the space exactly" layout.
-// ============================================================
-
-function solveEqualGap(total, bw, minGap, maxGap) {
-    const results = [];
-    for (let count = 1; count < 300; count++) {
-        const gap = (total - (count * bw)) / (count + 1);
-        if (gap >= minGap && gap <= maxGap) {
-            results.push({ count, gap });
-        }
-    }
-    return results;
-}
-
-function calcScenario1() {
-
-    const bw = readSpinner("s1BoardWidth");
-    const total = readSpinner("s1TotalWidth");
-    const targetGap = readSpinner("s1TargetGap");
-    const maxGap = readSpinner("s1MaxGap");
-
-    const resultEl = document.getElementById("s1Result");
-
-    if (bw <= 0 || total <= 0 || bw >= total) {
-        resultEl.innerHTML = `<div class="result-warning">Board width and total width must both be greater than zero, and the total width must be larger than one board.</div>`;
-        return;
-    }
-
-    const results = solveEqualGap(total, bw, targetGap, Math.max(maxGap, targetGap))
-        .sort((a, b) => Math.abs(a.gap - targetGap) - Math.abs(b.gap - targetGap))
-        .slice(0, 5);
-
-    const rows = results.map(r => [r.count, formatInches(r.gap)]);
-
-    resultEl.innerHTML = `
-        ${renderResultTable(["Boards", "Gap Between Boards (and at each end)"], rows, 0)}
-        ${results.length ? `<p class="result-note">Top row is closest to your target gap. Every option here fills the space exactly -- no rip boards needed.</p>` : ""}
-        ${results.length ? `<button type="button" class="print-btn" onclick="printScenario('s1', 'Decking -- Even Reveal')">&#128424; Print</button>` : ""}
-    `;
-}
-
-// ============================================================
-// Scenario 2: Decking, Overhang & Trim
-// Fixed gap, fixed starting edge -- solve board count so the far
-// end overhangs (never falls short), report the trim amount, and
-// offer a "widen the gap instead" zero-waste alternative.
-// ============================================================
-
-function calcScenario2() {
-
-    const bw = readSpinner("s2BoardWidth");
-    const gap = readSpinner("s2Gap");
-    const total = readSpinner("s2TotalWidth");
-    const maxOverhang = readSpinner("s2MaxOverhang");
-
-    const resultEl = document.getElementById("s2Result");
-
-    if (bw <= 0 || total <= 0 || bw >= total) {
-        resultEl.innerHTML = `<div class="result-warning">Board width and distance to cover must both be greater than zero, and the distance must be larger than one board.</div>`;
-        return;
-    }
-
-    const N = Math.ceil((total + gap) / (bw + gap));
-    const covered = (N * bw) + ((N - 1) * gap);
-    const overhang = covered - total;
-
-    let html = `
-        <div class="table-wrapper">
-            <table class="layout-table">
-                <thead><tr><th>Boards</th><th>Gap</th><th>Covers</th><th>Overhang to Trim</th></tr></thead>
-                <tbody>
-                    <tr class="recommended">
-                        <td>${N}</td>
-                        <td>${formatInches(gap)}</td>
-                        <td>${formatInches(covered)}</td>
-                        <td>${formatInches(overhang)}</td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-    `;
-
-    if (overhang > maxOverhang) {
-        html += `<div class="result-warning">That's more overhang than you said you're comfortable trimming off. See the alternative below, or reconsider your max overhang.</div>`;
-    } else {
-        html += `<p class="result-note">Snap a line ${formatInches(overhang)} past the outer edge and trim all boards flush in one pass.</p>`;
-    }
-
-    // Zero-waste alternative: one fewer board, gap widened to land
-    // exactly on the far edge with no overhang at all.
-    const M = N - 1;
-    if (M >= 2) {
-        const gapNeeded = (total - (M * bw)) / (M - 1);
-        if (gapNeeded > 0) {
-            html += `
-                <div class="table-wrapper">
-                    <p class="result-note" style="margin-top:20px;"><strong>Alternative -- no overhang to trim:</strong></p>
-                    <table class="layout-table">
-                        <thead><tr><th>Boards</th><th>Widened Gap</th><th>Covers</th></tr></thead>
-                        <tbody>
-                            <tr><td>${M}</td><td>${formatInches(gapNeeded)}</td><td>${formatInches(total)}</td></tr>
-                        </tbody>
-                    </table>
-                    <p class="result-note">Uses one fewer board by opening the gap slightly. Only worth it if a ${formatInches(gapNeeded)} gap still looks right to you.</p>
-                </div>
-            `;
-        }
-    }
-
-    html += `<button type="button" class="print-btn" onclick="printScenario('s2', 'Decking -- Overhang &amp; Trim')">&#128424; Print</button>`;
-
-    resultEl.innerHTML = html;
-}
-
-// ============================================================
-// Scenario 3: Decking, Minimum Starter Rip
-// One ripped starter board against the wall, full boards after
-// it, gap adjustable within a range to keep the starter rip from
-// coming out too thin.
-// ============================================================
-
-function solveMinRip(total, bw, minGap, maxGap, minRip) {
-    const results = [];
-    for (let fullCount = 1; fullCount < 300; fullCount++) {
-        for (let gap = minGap; gap <= maxGap + 1e-9; gap += 1 / 32) {
-            const rip = total - (fullCount * bw) - (fullCount * gap);
-            if (rip < 0 || rip > bw) {
-                continue;
-            }
-            if (rip === 0 || rip >= minRip) {
-                results.push({ fullCount, gap, rip });
-            }
-        }
-    }
-    return results;
-}
-
-function calcScenario3() {
-
-    const bw = readSpinner("s3BoardWidth");
-    const total = readSpinner("s3TotalWidth");
-    const targetGap = readSpinner("s3TargetGap");
-    const maxGap = readSpinner("s3MaxGap");
-    const minRip = readSpinner("s3MinRip");
-
-    const resultEl = document.getElementById("s3Result");
-
-    if (bw <= 0 || total <= 0 || bw >= total) {
-        resultEl.innerHTML = `<div class="result-warning">Board width and total width must both be greater than zero, and the total width must be larger than one board.</div>`;
-        return;
-    }
-
-    const results = solveMinRip(total, bw, targetGap, Math.max(maxGap, targetGap), minRip)
-        .sort((a, b) => Math.abs(a.gap - targetGap) - Math.abs(b.gap - targetGap))
-        .slice(0, 5);
-
-    const rows = results.map(r => [
-        r.rip > 0 ? (r.fullCount + 1) : r.fullCount,
-        formatInches(r.gap),
-        r.rip > 0 ? formatInches(r.rip) : "none (exact fit)"
-    ]);
-
-    resultEl.innerHTML = `
-        ${renderResultTable(["Total Boards", "Gap", "Starter Rip Width"], rows, 0)}
-        ${results.length ? `<p class="result-note">Top row is closest to your target gap. All full boards run field-width; only the board against the wall is ripped.</p>` : ""}
-        ${results.length ? `<button type="button" class="print-btn" onclick="printScenario('s3', 'Decking -- Minimum Starter Rip')">&#128424; Print</button>` : ""}
-    `;
-}
-
-// ============================================================
-// Scenario 4: Balusters, Code Max Gap
-// Maximize baluster count with equal gaps at both ends and
-// between balusters, staying at or under a code-max gap. Shows
-// the max-fill option plus two airier (still legal) alternatives.
-// ============================================================
-
-function solveBalusters(total, bw, maxGap) {
-    const results = [];
-    for (let count = 1; count < 300; count++) {
-        const gap = (total - (count * bw)) / (count + 1);
-        if (gap < 0) {
-            break;
-        }
-        if (gap <= maxGap) {
-            results.push({ count, gap });
-        }
-    }
-    return results;
-}
-
-function calcScenario4() {
-
-    const bw = readSpinner("s4BalusterWidth");
-    const total = readSpinner("s4OpeningWidth");
-    const maxGap = readSpinner("s4MaxGap");
-
-    const resultEl = document.getElementById("s4Result");
-
-    if (bw <= 0 || total <= 0 || maxGap <= 0 || bw >= total) {
-        resultEl.innerHTML = `<div class="result-warning">Baluster width, opening width, and max gap must all be greater than zero, and the opening must be larger than one baluster.</div>`;
-        return;
-    }
-
-    const results = solveBalusters(total, bw, maxGap);
-
-    if (!results.length) {
-        resultEl.innerHTML = `<div class="result-warning">No layout keeps every gap under ${formatInches(maxGap)} with this opening and baluster width -- you'll need a narrower baluster, or the opening is too wide for a single equal-gap run.</div>`;
-        return;
-    }
-
-    const options = results.slice(-3).reverse();
-
-    const rows = options.map(r => [r.count, formatInches(r.gap)]);
-
-    resultEl.innerHTML = `
-        ${renderResultTable(["Balusters", "Equal Gap (ends and between)"], rows, 0)}
-        <p class="result-note">Top row packs in the most balusters at the tightest legal gap. The rows below use fewer balusters for a slightly more open look, still under your code max of ${formatInches(maxGap)}.</p>
-        <button type="button" class="print-btn" onclick="printScenario('s4', 'Balusters -- Code Max Gap')">&#128424; Print</button>
-    `;
-}
-
-// ============================================================
-// Scenario 5: Decorative Rafter Tails, On Layout
-// Not a "fill the space" problem -- lists real on-center station
-// marks from a fixed starting edge, flags the leftover last bay.
-// ============================================================
-
-function calcScenario5() {
-
-    const total = readSpinner("s5TotalRun");
-    const ocSelect = document.getElementById("s5OnCenter").value;
-    const oc = ocSelect === "custom" ? readSpinner("s5CustomOC") : parseFloat(ocSelect);
-    const skipN = Math.max(1, parseInt(document.getElementById("s5SkipN").value, 10) || 1);
-
-    const resultEl = document.getElementById("s5Result");
-
-    if (total <= 0 || oc <= 0) {
-        resultEl.innerHTML = `<div class="result-warning">Total run and on-center spacing must both be greater than zero.</div>`;
-        return;
-    }
-
-    const allStations = [];
-    for (let pos = 0; pos <= total + 1e-9; pos += oc) {
-        allStations.push(Math.min(pos, total));
-    }
-
-    const shown = allStations.filter((_, i) => i % skipN === 0);
-
-    // Distance from the last real on-center station to the far wall --
-    // zero when the run divides evenly, otherwise the short leftover bay.
-    const lastBay = total - allStations[allStations.length - 1];
-    const dividesEvenly = lastBay < 1 / 32;
-
-    const rows = shown.map((pos, i) => [`#${i + 1}`, formatInches(pos)]);
-
-    resultEl.innerHTML = `
-        ${renderResultTable(["Station", "Distance From Start"], rows, -1)}
-        <p class="result-note">
-            ${allStations.length} real ${oc}" o.c. stations across this run (showing every ${skipN === 1 ? "station" : skipN + "th station"} above, ${shown.length} shown).
-            ${dividesEvenly
-                ? `This run divides evenly into full ${oc}" bays -- no short bay at the end.`
-                : `The last bay is short at ${formatInches(lastBay)} -- normal for any on-center layout that doesn't divide the run evenly. Decide up front whether that short bay gets its own tail or not.`}
-        </p>
-        <button type="button" class="print-btn" onclick="printScenario('s5', 'Decorative Rafter Tails -- On Layout')">&#128424; Print</button>
-    `;
-}
-
-// ============================================================
-// Scenario 6: T&G Ceiling
-// Zero-gap tight pack, checked against a minimum usable rip
-// width both as a single-edge rip and a split-both-ends rip.
-// ============================================================
-
-function calcScenario6() {
-
-    const bw = readSpinner("s6BoardWidth");
-    const total = readSpinner("s6CeilingWidth");
-    const minRip = readSpinner("s6MinRip");
-
-    const resultEl = document.getElementById("s6Result");
-
-    if (bw <= 0 || total <= 0 || bw >= total) {
-        resultEl.innerHTML = `<div class="result-warning">Board coverage width and ceiling width must both be greater than zero, and the ceiling must be wider than one board.</div>`;
-        return;
-    }
-
-    const count = Math.floor(total / bw);
-    const remainder = total - (count * bw);
-    const splitRip = remainder / 2;
-
-    const singleOk = remainder === 0 || remainder >= minRip;
-    const splitOk = remainder === 0 || splitRip >= minRip;
-
-    let html = `
-        <div class="table-wrapper">
-            <table class="layout-table">
-                <thead><tr><th>Layout</th><th>Full Boards</th><th>Rip Width</th><th></th></tr></thead>
-                <tbody>
-                    <tr class="${singleOk ? "recommended" : ""}">
-                        <td>Single rip, one wall</td>
-                        <td>${count}</td>
-                        <td>${remainder === 0 ? "none (exact fit)" : formatInches(remainder)}</td>
-                        <td>${singleOk ? "OK" : "too thin"}</td>
-                    </tr>
-                    <tr class="${splitOk && !singleOk ? "recommended" : ""}">
-                        <td>Split rip, both walls</td>
-                        <td>${remainder === 0 ? count : count - 1}</td>
-                        <td>${remainder === 0 ? "none (exact fit)" : formatInches(splitRip) + " each side"}</td>
-                        <td>${splitOk ? "OK" : "too thin"}</td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-    `;
-
-    if (!singleOk && !splitOk && remainder > 0) {
-        const altCount = count - 1;
-        const altRemainder = total - (altCount * bw);
-        html += `<div class="result-warning">Both options leave a rip under ${formatInches(minRip)}. Dropping to ${altCount} full boards leaves a ${formatInches(altRemainder)} board instead -- wider, but check it still looks right against the room.</div>`;
-    }
-
-    html += `<button type="button" class="print-btn" onclick="printScenario('s6', 'Tongue &amp; Groove Ceiling')">&#128424; Print</button>`;
-
-    resultEl.innerHTML = html;
-}
-
-// ============================================================
-// Print -- opens a clean single-page copy of one scenario's
-// inputs and result, same pattern as the Rafter/Stair Calculators.
-// ============================================================
-
-function printScenario(id, title) {
-
-    const panel = document.getElementById("panel-" + id);
-    const resultEl = document.getElementById(id + "Result");
-
-    if (!panel || !resultEl) {
-        return;
-    }
-
-    const styleEl = document.querySelector("style");
-    const baseStyles = styleEl ? styleEl.textContent : "";
-
-    const printWin = window.open("", "_blank");
-    if (!printWin) {
-        return;
-    }
-
-    printWin.document.write(`<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<title>${title} -- WTC Montana Construction</title>
-<style>
-${baseStyles}
-html, body { margin: 0; padding: 20px; }
-body { font-family: Arial, Helvetica, sans-serif; color: #1a2740; }
-.print-btn { display: none; }
-@page { margin: 0.5in; }
-</style>
-</head>
-<body>
-<h1 style="font-size:18px;">${title} &mdash; WTC Montana Construction</h1>
-${resultEl.outerHTML}
-<script>
-window.onload = function () {
-    window.print();
-};
-<\/script>
-</body>
-</html>`);
-
-    printWin.document.close();
-}
-
-</script>
+      </div>
 
     </div>
     <p style="text-align:center;margin-top:20px;"><a href="../tools.html">&larr; Back to all tools</a></p>
@@ -1134,5 +197,277 @@ window.onload = function () {
   </div>
   <div class="footer-bottom">&copy; WTC Montana LLC Construction &mdash; Serving the Bitterroot Valley, Montana</div>
 </footer>
+<script src="../assets/js/spacing.js"></script>
+<script>
+{
+    const { formatLength, isExact, solveEvenSpacing, solveCount, MAX_PIECES } = window.Spacing;
+    const $ = id => document.getElementById(id);
+
+    let layout = null;   // last good answer, kept so a resize can redraw it
+
+    const FRACTIONS = ["0", "1/16", "1/8", "3/16", "1/4", "5/16", "3/8", "7/16",
+                       "1/2", "9/16", "5/8", "11/16", "3/4", "13/16", "7/8", "15/16"];
+
+    // Fills an element with feet, inches and fraction boxes. The boxes get the
+    // ids nameFt, nameIn and nameFraction.
+    function buildTape(target, name, title, ft = "", fraction = "0") {
+        target.innerHTML = `
+            <fieldset class="tape" id="${name}">
+              <legend>${title}</legend>
+              <label>Feet<input type="number" id="${name}Ft" value="${ft}" min="0" step="any" inputmode="decimal"></label>
+              <label>Inches<input type="number" id="${name}In" min="0" step="any" inputmode="decimal"></label>
+              <label>Fraction<select id="${name}Fraction">${
+                  FRACTIONS.map(f => `<option${f === fraction ? " selected" : ""}>${f}</option>`).join("")
+              }</select></label>
+            </fieldset>`;
+    }
+
+    const isBlank = name => [$(name + "Ft"), $(name + "In")].every(box => box.value === "" && !box.validity.badInput)
+        && $(name + "Fraction").value === "0";
+
+    // Total inches, or null if it's blank or a box holds something that isn't a length.
+    function readTape(name) {
+        const boxes = [$(name + "Ft"), $(name + "In")];
+        const blank = isBlank(name);
+        boxes.forEach(box => box.setAttribute("aria-invalid", blank || !box.validity.valid));
+        if (blank || !boxes.every(box => box.validity.valid)) return null;
+
+        const [top, bottom] = $(name + "Fraction").value.split("/").map(Number);
+        return Number(boxes[0].value) * 12 + Number(boxes[1].value) + (bottom ? top / bottom : 0);
+    }
+
+    // One set of width boxes per piece. Keeps what was entered when the count changes.
+    function syncMixedList(count) {
+        const list = $("mixedList");
+        while (list.children.length > count) list.lastElementChild.remove();
+        while (list.children.length < count) {
+            const number = list.children.length + 1;
+            const row = document.createElement("div");
+            list.append(row);
+            buildTape(row, "width" + number, `Piece ${number} width`);
+            for (const box of ["Ft", "In", "Fraction"]) {
+                $("width" + number + box).value = $("width" + box).value;
+            }
+        }
+    }
+
+    function readWidths(count) {
+        if (!$("mixed").checked) return Array(count).fill(readTape("width"));
+        syncMixedList(count);
+        return Array.from({ length: count }, (_, i) => readTape("width" + (i + 1)));
+    }
+
+    function showProblem(message) {
+        layout = null;
+        $("problem").textContent = message;
+        $("problem").hidden = false;
+        $("result").hidden = true;
+    }
+
+    const both = inches => formatLength(inches)
+        + (inches >= 12 ? ` (${formatLength(inches, "ft")})` : "");
+
+    function update() {
+        const countBox = $("count");
+        const finding = countBox.value === "" && !countBox.validity.badInput;
+        const mixed = $("mixed").checked && !finding;
+        const ends = $("ends").value;
+        $("maxGapField").hidden = !finding;
+        $("mixedOption").hidden = finding;
+        $("sameWidth").hidden = mixed;
+        $("mixedList").hidden = !mixed;
+        $("endSizeField").hidden = ends !== "set";
+        $("overhangField").hidden = ends !== "over";
+
+        countBox.setAttribute("aria-invalid", !countBox.validity.valid);
+        if (!countBox.validity.valid) {
+            return showProblem(`How many pieces has to be a whole number from 1 to ${MAX_PIECES}, or blank.`);
+        }
+
+        const total = readTape("total");
+        const endSize = ends === "set" ? readTape("endSize") : 0;
+
+        // Blank overhang means "use the full gap and I'll trim what hangs over",
+        // which only makes sense when the calculator is picking the count.
+        const trimLater = finding && ends === "over" && isBlank("overhang");
+        const overhang = ends === "over" ? readTape("overhang") : 0;
+        if (trimLater) $("overhang").querySelectorAll("input").forEach(box => box.setAttribute("aria-invalid", false));
+        $("overhangNote").textContent = finding
+            ? "Blank uses your full gap and shows how much hangs over to trim. Enter 0 to finish flush."
+            : "Enter 0 to finish flush.";
+
+        let solve, unreadable = total === null || endSize === null || (overhang === null && !trimLater);
+
+        if (finding) {
+            const width = readTape("width");
+            const maxGap = readTape("maxGap");
+            unreadable = unreadable || width === null || maxGap === null;
+            solve = () => solveCount({ total, width, ends, endSize, overhang, maxGap });
+        } else {
+            const widths = readWidths(Number(countBox.value));
+            unreadable = unreadable || widths.includes(null);
+            solve = () => solveEvenSpacing({ total, widths, ends, endSize, overhang });
+        }
+
+        if (unreadable) return showProblem("Fill in the measurement outlined in red.");
+
+        const answer = solve();
+        if (answer.error) return showProblem(answer.error);
+
+        layout = { total, ends, finding, trimLater, ...answer };
+        $("problem").hidden = true;
+        $("result").hidden = false;
+        render();
+    }
+
+    const near = inches => (isExact(inches) ? "" : "about ") + both(inches);
+
+    function describeEnds({ gap, end, ends, overhang }) {
+        if (ends === "split") return "half a piece at each end";
+        if (ends === "over") return overhang > 0 ? "tight at the start, overhang at the far end" : "tight at the start, flush at the far end";
+        if (gap === null) return "piece centered";
+        if (Math.abs(end - gap) < 1e-9) return "same gap at both ends";
+        if (end < 1e-9) return "tight at both ends";
+        return `${near(end)} at each end`;
+    }
+
+    const fine = inches => formatLength(inches, "in", 64);
+
+    // The short list under the answer: [label, value] pairs, only the ones that apply.
+    function readoutRows({ gap, pieces, finding, trimLater, flushGap, overhang }) {
+        if (gap === null) return [];
+        const rows = [];
+        const count = pieces.length;
+
+        if (finding || !isExact(gap)) rows.push(["Exact gap", fine(gap)]);
+        if (!isExact(gap)) rows.push(["In decimal", gap.toFixed(4) + '"']);
+        if (overhang > 0) rows.push(["Overhang", fine(overhang)]);
+
+        const width = pieces[0].right - pieces[0].left;
+        const equal = pieces.every(p => Math.abs(p.right - p.left - width) < 1e-9);
+        if (equal) rows.push(["Center to center", fine(gap + width)]);
+
+        // A gap rounded to 1/16" and repeated many times walks off the layout.
+        const rounded = Math.round(gap * 16) / 16;
+        const drift = (rounded - gap) * (count - 1);
+        if (rounded > 0 && Math.abs(drift) >= 1 / 8) {
+            rows.push([`With a ${formatLength(rounded)} spacer`, `${formatLength(Math.abs(drift))} ${drift > 0 ? "long" : "short"}`]);
+        }
+
+        if (finding && trimLater && flushGap !== null && overhang > 0.03) {
+            rows.push(["Gap for no overhang", fine(flushGap)]);
+        }
+        return rows;
+    }
+
+    function render() {
+        const { gap, end, pieces, total, ends, finding } = layout;
+        const units = $("units").value;
+        const size = near(gap === null ? end : gap);
+        const where = describeEnds(layout);
+
+        const strong = document.createElement("strong");
+        strong.textContent = finding
+            ? `${pieces.length} piece${pieces.length === 1 ? "" : "s"}`
+            : size[0].toUpperCase() + size.slice(1);
+        $("answer").replaceChildren(strong, finding ? where : `${gap === null ? "on each side" : "between pieces"}, ${where}`);
+
+        $("readout").innerHTML = readoutRows(layout)
+            .map(([name, value]) => `<div><dt>${name}</dt><dd>${value}</dd></div>`).join("");
+
+        const outside = x => x < -1e-9 || (ends === "split" && x > total + 1e-9);
+        $("marks").innerHTML = pieces.map((p, i) => `<tr><td>${i + 1}</td>`
+            + [p.left, p.center, p.right].map(x => `<td>${outside(x) ? "&ndash;" : formatLength(x, units)}</td>`).join("")
+            + "</tr>").join("");
+
+        $("outside").hidden = ends !== "split";
+        $("rounding").hidden = pieces.every(p => [p.left, p.center, p.right].every(isExact));
+        draw();
+    }
+
+    const TOP = 8, WALL = 92;
+
+    // Draws the stretch from..to (inches) between pixels x0..x1, to scale.
+    // Labels are left off where they won't fit.
+    function drawStretch(from, to, x0, x1) {
+        const { total, pieces, overhang } = layout;
+        const x = inches => x0 + (inches - from) / (to - from) * (x1 - x0);
+        const fits = (text, room) => text.length * 7.2 + 4 <= room;
+        const wallEnd = x(Math.min(total, to));
+        let out = `<rect x="${x0}" y="${TOP}" width="${wallEnd - x0}" height="${WALL}" fill="#e0e0db" stroke="#1a2740"/>`;
+
+        pieces.forEach((p, i) => {
+            if (p.right <= from || p.left >= to) return;
+            const a = x(Math.max(p.left, from)), b = x(Math.min(p.right, to));
+            out += `<rect x="${a}" y="${TOP + 16}" width="${b - a}" height="${WALL - 32}" fill="#253551"/>`;
+            if (fits(String(i + 1), b - a)) {
+                out += `<text x="${(a + b) / 2}" y="${TOP + WALL / 2 + 6}" text-anchor="middle" font-size="17" font-weight="700" fill="#fff">${i + 1}</text>`;
+            }
+        });
+
+        const lineY = TOP + WALL + 16;
+        const spans = [[0, pieces[0].left], ...pieces.slice(1).map((p, i) => [pieces[i].right, p.left]),
+                       [pieces[pieces.length - 1].right, total]];
+        for (const [start, stop] of spans) {
+            if (start < from - 1e-9 || stop > to + 1e-9) continue;
+            const a = x(start), b = x(stop);
+            if (b - a < 8) continue;
+            out += `<path d="M${a} ${lineY - 5}v10M${b} ${lineY - 5}v10M${a} ${lineY}H${b}" stroke="#96692e" stroke-width="1.5" fill="none"/>`;
+            const text = formatLength(stop - start);
+            if (fits(text, b - a)) out += label((a + b) / 2, lineY + 21, "middle", text);
+        }
+
+        if (overhang > 0 && to > total) {
+            out += `<path d="M${wallEnd} ${TOP}V${lineY + 5}" stroke="#96692e" stroke-width="2" stroke-dasharray="5 4"/>`;
+            out += label(x1, lineY + 21, "end", formatLength(overhang) + " overhang");
+        }
+        return out;
+    }
+
+    const label = (x, y, anchor, text) =>
+        `<text x="${x}" y="${y}" text-anchor="${anchor}" font-size="13" font-weight="700" fill="#23262b">${text.replace(/"/g, "&quot;")}</text>`;
+
+    function draw() {
+        if (!layout) return;
+        const svg = $("diagram");
+        const width = svg.clientWidth;
+        if (!width) return;
+
+        const { total, pieces, gap } = layout;
+        const count = pieces.length;
+        const extent = Math.max(total, layout.ends === "over" ? pieces[count - 1].right : 0);
+        const gapPixels = (gap || 0) / extent * width;
+
+        // Deck boards and the like: at full scale the gaps vanish, so show
+        // just the two ends, zoomed in, with the middle left out.
+        const zoom = count > 8 && gap > 0 && gapPixels < 4;
+        const step = zoom ? pieces[1].left - pieces[0].left : 0;
+        const chunk = step * 3;
+        let shapes;
+        if (zoom) {
+            const half = (width - 40) / 2;
+            shapes = drawStretch(0, chunk, 1, half)
+                + `<text x="${width / 2}" y="${TOP + WALL / 2 + 6}" text-anchor="middle" font-size="22" font-weight="700" fill="#23262b">&hellip;</text>`
+                + drawStretch(extent - chunk, extent, width - half, width - 1);
+        } else {
+            shapes = drawStretch(0, extent, 1, width - 1);
+        }
+        $("zoomNote").hidden = !zoom;
+
+        svg.setAttribute("viewBox", `0 0 ${width} 150`);
+        svg.setAttribute("height", 150);
+        svg.innerHTML = shapes;
+    }
+
+    document.querySelectorAll("[data-tape]").forEach(el =>
+        buildTape(el, el.dataset.tape, el.dataset.label, el.dataset.ft, el.dataset.fraction));
+
+    $("inputs").addEventListener("input", update);
+    $("inputs").addEventListener("submit", event => event.preventDefault());
+    $("units").addEventListener("change", () => layout && render());
+    new ResizeObserver(draw).observe($("diagram"));
+    update();
+}
+</script>
 </body>
 </html>

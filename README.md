@@ -14,7 +14,7 @@ A multi-page business site (services, portfolio, about, contact) plus a library 
 - **Stair Calculator** — rise/run/tread layout with a live SVG diagram that redraws itself as inputs change, including dimension callouts and a printable single-page cut sheet.
 - **Hip & Valley Sheathing Angle Calculator** — computes the sheet-cutting angle where two roof planes meet, from each plane's pitch. Uses the roof-plane-intersection dihedral-angle formula and shows exactly where to strike the cut line on a 4x8 sheet.
 - **Concrete Calculator** — cubic yards for slabs/flatwork, plus a round-form (Sonotube) pier calculator with bagged-mix estimates.
-- **Spacing Calculator** — a 6-scenario wizard (equal-gap decking, decking with overhang, min-rip against a wall, baluster max-gap spacing, rafter-tail layout, tight-pack with center rip) instead of one generic form trying to cover every use case.
+- **Spacing Calculator** — spaces any number of pieces evenly (windows, balusters, deck boards, posts). Enter the count to get the gap, or leave it blank to get the fewest pieces under a maximum gap. Shows a scale drawing and tape marks. The math is in `assets/js/spacing.js`.
 - **Just for Fun** — a probability/decision-tree calculator, a decision-scale calculator, and a Wordle helper (a from-scratch port of a constraint-satisfaction Wordle solver, with a click-to-cycle color-tile UI).
 
 ## Tech
@@ -46,6 +46,14 @@ python3 -m http.server 8000
 ```
 
 Then visit `http://localhost:8000`.
+
+## Tests
+
+The spacing math has tests that run in Node 18 or later, with nothing to install:
+
+```bash
+node --test tests/spacing.test.js
+```
 
 ## Deployment
 
