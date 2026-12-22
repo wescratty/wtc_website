@@ -1,41 +1,10 @@
 /*
-  Spacing math: solving equal gaps and formatting answers. No page code in here, so tests/spacing.test.js can
+  Spacing math: solving equal gaps. No page code in here, so tests/spacing.test.js can
   run it in Node. All lengths are plain numbers in inches.
 */
 (function (root) {
 
-    // Rounds to the nearest 1/16", or to 1/parts" if given.
-    // style "ft" gives 3' 9", otherwise 45".
-    function formatLength(inches, style, parts = 16) {
-        let units = Math.round(Math.abs(inches) * parts);
-        const sign = inches < 0 && units > 0 ? "-" : "";
-
-        let feet = 0;
-        if (style === "ft") {
-            feet = Math.floor(units / (12 * parts));
-            units -= feet * 12 * parts;
-        }
-
-        const whole = Math.floor(units / parts);
-        let top = units % parts;
-        let bottom = parts;
-        while (top > 0 && top % 2 === 0) {
-            top /= 2;
-            bottom /= 2;
-        }
-
-        const words = [];
-        if (whole > 0) words.push(whole);
-        if (top > 0) words.push(`${top}/${bottom}`);
-
-        const inchText = words.length ? words.join(" ") + '"' : "";
-        const feetText = feet > 0 ? feet + "'" : "";
-        return sign + ([feetText, inchText].filter(Boolean).join(" ") || '0"');
-    }
-
-    function isExact(inches) {
-        return Math.abs(inches * 16 - Math.round(inches * 16)) < 1e-6;
-    }
+    const { formatLength } = typeof require === "function" ? require("./tape.js") : root.Tape;
 
     const MAX_PIECES = 500;
 
@@ -152,7 +121,7 @@
         return tooMany;
     }
 
-    const api = { formatLength, isExact, solveEvenSpacing, solveCount, MAX_PIECES };
+    const api = { solveEvenSpacing, solveCount, MAX_PIECES };
     if (typeof module !== "undefined" && module.exports) {
         module.exports = api;
     } else {

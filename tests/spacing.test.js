@@ -1,7 +1,7 @@
 // Run from the repo root with: node --test tests/spacing.test.js
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { formatLength, solveEvenSpacing, solveCount } = require("../assets/js/spacing.js");
+const { solveEvenSpacing, solveCount } = require("../assets/js/spacing.js");
 
 const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, `${a} should be ${b}`);
 
@@ -57,17 +57,6 @@ test("every layout adds back up to the wall", () => {
             for (let i = 1; i < count; i++) near(r.pieces[i].left - r.pieces[i - 1].right, r.gap);
         }
     }
-});
-
-test("writes measurements the way a tape reads", () => {
-    assert.equal(formatLength(45), '45"');
-    assert.equal(formatLength(45, "ft"), "3' 9\"");
-    assert.equal(formatLength(0.25), '1/4"');
-    assert.equal(formatLength(27 / 7), '3 7/8"');
-    assert.equal(formatLength(11.99, "ft"), "1'");
-    assert.equal(formatLength(0), '0"');
-    assert.equal(formatLength(13 / 49, "in", 64), '17/64"');
-    assert.equal(formatLength(0.25, "in", 64), '1/4"');
 });
 
 const deck = { total: 288, width: 5.5, maxGap: 5 / 16 };

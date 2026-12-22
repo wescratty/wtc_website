@@ -11,7 +11,7 @@ A multi-page business site (services, portfolio, about, contact) plus a library 
 ## Calculators
 
 - **Rafter Calculator** — roof rafter length, angles, and cut layout from pitch and run.
-- **Stair Calculator** — rise/run/tread layout with a live SVG diagram that redraws itself as inputs change, including dimension callouts and a printable single-page cut sheet.
+- **Stair Calculator** — lays out a stair from floor to floor. Gives the riser height, the shortened first cut on the stringer, a mark for every step, the board to buy, code checks, and drawings to scale. The math is in `assets/js/stairs.js`.
 - **Hip & Valley Sheathing Angle Calculator** — computes the sheet-cutting angle where two roof planes meet, from each plane's pitch. Uses the roof-plane-intersection dihedral-angle formula and shows exactly where to strike the cut line on a 4x8 sheet.
 - **Concrete Calculator** — cubic yards for slabs/flatwork, plus a round-form (Sonotube) pier calculator with bagged-mix estimates.
 - **Spacing Calculator** — spaces any number of pieces evenly (windows, balusters, deck boards, posts). Enter the count to get the gap, or leave it blank to get the fewest pieces under a maximum gap. Shows a scale drawing and tape marks. The math is in `assets/js/spacing.js`.
@@ -32,7 +32,10 @@ A multi-page business site (services, portfolio, about, contact) plus a library 
 ├── portfolio/            individual project pages
 ├── calculators/          all the calculator tools
 ├── assets/                images, logo, fonts
+├── assets/js/              calculator math and shared helpers
 ├── css/style.css          shared stylesheet
+├── css/calculator.css     shared calculator layout
+├── tests/                 tests for the calculator math
 ├── gen_site.py            static site generator
 └── sitemap.xml, robots.txt
 ```
@@ -49,10 +52,10 @@ Then visit `http://localhost:8000`.
 
 ## Tests
 
-The spacing math has tests that run in Node 18 or later, with nothing to install:
+The calculator math has tests that run in Node 18 or later, with nothing to install:
 
 ```bash
-node --test tests/spacing.test.js
+node --test tests/*.test.js
 ```
 
 ## Deployment

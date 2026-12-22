@@ -7,48 +7,10 @@
 <meta name="description" content="Space windows, balusters, deck boards, or posts evenly. Get the gap, how many you need, and the tape marks for every piece.">
 <link rel="canonical" href="https://www.wtcmontanaconstruction.com/calculators/spacing_calculator.html">
 <link rel="stylesheet" href="../css/style.css">
+<link rel="stylesheet" href="../css/calculator.css">
 <style>
-.even { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 36px; }
-.even label, .even legend { display: block; font-weight: 700; color: var(--navy); font-size: 0.95rem; padding: 0; }
-.even .field { margin: 0 0 20px; padding: 0; border: 0; min-width: 0; }
-.even input[type=text], .even input[type=number], .even select {
-    width: 100%; min-height: 46px; margin-top: 6px; padding: 8px 12px;
-    font: inherit; font-size: 1.05rem; color: var(--text);
-    background: #fff; border: 1px solid #8d929c; border-radius: 4px;
-}
-.even input:focus-visible, .even select:focus-visible { outline: 3px solid var(--gold); outline-offset: 1px; }
-.even input[aria-invalid=true] { border-color: #b3261e; border-width: 2px; }
-.even .note { margin: 5px 0 0; font-size: 0.85rem; color: var(--text-muted); }
-.even .check { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 600; cursor: pointer; }
-.even .check input { width: 20px; height: 20px; accent-color: var(--navy); }
-.tape { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 8px; margin: 0; padding: 0; border: 0; min-width: 0; }
-.tape label { font-size: 0.8rem; font-weight: 400; color: var(--text-muted); margin-top: 4px; }
-.tape input[type=number], .tape select { margin-top: 2px; }
-.tape select { padding-right: 2px; }
 #mixedList { display: grid; gap: 14px; }
-#answer { margin: 0; font-size: 1.05rem; color: var(--text-muted); }
-#answer strong { display: block; font-size: clamp(2.2rem, 7vw, 3.2rem); line-height: 1.1; color: var(--navy); }
-#readout { margin: 16px 0 0; }
-#readout div { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 9px 0; border-top: 1px solid var(--border); }
-#readout div:last-child { border-bottom: 1px solid var(--border); }
-#readout dt { color: var(--text-muted); }
-#readout dd { margin: 0; font-size: 1.25rem; font-weight: 700; color: var(--navy); white-space: nowrap; }
 #diagram { display: block; width: 100%; margin: 22px 0 6px; }
-.marks-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 6px 20px; margin-top: 22px; }
-.marks-head h2 { margin: 0; font-size: 1.15rem; color: var(--navy); }
-.marks { width: 100%; margin-top: 10px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-.marks th, .marks td { padding: 9px 6px; text-align: right; border-bottom: 1px solid var(--border); white-space: nowrap; }
-.marks th { font-size: 0.85rem; color: var(--text-muted); }
-.marks th:first-child, .marks td:first-child { text-align: left; }
-#problem { padding: 14px 16px; border: 1px solid #b3261e; border-radius: 6px; background: #fdf1f0; color: #7d1a14; }
-.even [hidden] { display: none !important; }
-@media (max-width: 760px) {
-    .even { grid-template-columns: minmax(0, 1fr); gap: 20px; }
-    .calc-wrap { padding: 20px 16px; }
-    .marks { font-size: 0.8rem; }
-    .marks th { font-size: 0.75rem; }
-    .marks th, .marks td { padding: 9px 3px; }
-}
 </style>
 </head>
 <body>
@@ -78,7 +40,7 @@
 </div>
 <section>
   <div class="container">
-    <div class="calc-wrap even">
+    <div class="calc-wrap calc">
 
       <form id="inputs" autocomplete="off">
         <div class="field" data-tape="total" data-label="Total space" data-ft="24"></div>
@@ -123,10 +85,10 @@
       </form>
 
       <div>
-        <p id="problem" role="alert" hidden></p>
+        <p class="problem" id="problem" role="alert" hidden></p>
         <div id="result">
-          <p id="answer" aria-live="polite"></p>
-          <dl id="readout"></dl>
+          <p class="answer" id="answer" aria-live="polite"></p>
+          <dl class="readout" id="readout"></dl>
           <svg id="diagram" role="img" aria-label="Scale drawing of the layout"></svg>
           <p class="note" id="zoomNote" hidden>Close-up of both ends. The pieces in between are left out.</p>
           <div class="marks-head">
@@ -197,44 +159,14 @@
   </div>
   <div class="footer-bottom">&copy; WTC Montana LLC Construction &mdash; Serving the Bitterroot Valley, Montana</div>
 </footer>
+<script src="../assets/js/tape.js"></script>
 <script src="../assets/js/spacing.js"></script>
 <script>
 {
-    const { formatLength, isExact, solveEvenSpacing, solveCount, MAX_PIECES } = window.Spacing;
-    const $ = id => document.getElementById(id);
+    const { $, formatLength, isExact, buildTape, buildAllTapes, isBlank, readTape } = window.Tape;
+    const { solveEvenSpacing, solveCount, MAX_PIECES } = window.Spacing;
 
     let layout = null;   // last good answer, kept so a resize can redraw it
-
-    const FRACTIONS = ["0", "1/16", "1/8", "3/16", "1/4", "5/16", "3/8", "7/16",
-                       "1/2", "9/16", "5/8", "11/16", "3/4", "13/16", "7/8", "15/16"];
-
-    // Fills an element with feet, inches and fraction boxes. The boxes get the
-    // ids nameFt, nameIn and nameFraction.
-    function buildTape(target, name, title, ft = "", fraction = "0") {
-        target.innerHTML = `
-            <fieldset class="tape" id="${name}">
-              <legend>${title}</legend>
-              <label>Feet<input type="number" id="${name}Ft" value="${ft}" min="0" step="any" inputmode="decimal"></label>
-              <label>Inches<input type="number" id="${name}In" min="0" step="any" inputmode="decimal"></label>
-              <label>Fraction<select id="${name}Fraction">${
-                  FRACTIONS.map(f => `<option${f === fraction ? " selected" : ""}>${f}</option>`).join("")
-              }</select></label>
-            </fieldset>`;
-    }
-
-    const isBlank = name => [$(name + "Ft"), $(name + "In")].every(box => box.value === "" && !box.validity.badInput)
-        && $(name + "Fraction").value === "0";
-
-    // Total inches, or null if it's blank or a box holds something that isn't a length.
-    function readTape(name) {
-        const boxes = [$(name + "Ft"), $(name + "In")];
-        const blank = isBlank(name);
-        boxes.forEach(box => box.setAttribute("aria-invalid", blank || !box.validity.valid));
-        if (blank || !boxes.every(box => box.validity.valid)) return null;
-
-        const [top, bottom] = $(name + "Fraction").value.split("/").map(Number);
-        return Number(boxes[0].value) * 12 + Number(boxes[1].value) + (bottom ? top / bottom : 0);
-    }
 
     // One set of width boxes per piece. Keeps what was entered when the count changes.
     function syncMixedList(count) {
@@ -459,9 +391,7 @@
         svg.innerHTML = shapes;
     }
 
-    document.querySelectorAll("[data-tape]").forEach(el =>
-        buildTape(el, el.dataset.tape, el.dataset.label, el.dataset.ft, el.dataset.fraction));
-
+    buildAllTapes();
     $("inputs").addEventListener("input", update);
     $("inputs").addEventListener("submit", event => event.preventDefault());
     $("units").addEventListener("change", () => layout && render());
