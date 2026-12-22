@@ -65,7 +65,7 @@
 <div class="page-intro">
   <div class="container">
     <h1>Even Spacing Calculator</h1>
-    <p>You know how many you have. Find the gap, and where to mark the wall.</p>
+    <p>Find the gap, how many you need, and where to make your marks.</p>
   </div>
 </div>
 <section>
@@ -80,8 +80,16 @@
         </div>
 
         <div class="field">
-          <label for="count">How many pieces</label>
-          <input type="number" id="count" value="3" min="1" max="100" step="1" inputmode="numeric">
+          <div id="knownCount">
+            <label for="count">How many pieces</label>
+            <input type="number" id="count" value="3" min="1" max="500" step="1" inputmode="numeric">
+          </div>
+          <div id="unknownCount" hidden>
+            <label for="maxGap">Largest gap allowed</label>
+            <input type="text" id="maxGap" value='5/16"' aria-describedby="maxGapNote">
+            <p class="note" id="maxGapNote"></p>
+          </div>
+          <label class="check"><input type="checkbox" id="findCount"> Figure out how many for me</label>
         </div>
 
         <div class="field">
@@ -91,16 +99,18 @@
             <p class="note" id="widthNote"></p>
           </div>
           <div id="mixedList" hidden></div>
-          <label class="check"><input type="checkbox" id="mixed"> They're different widths</label>
+          <label class="check" id="mixedOption"><input type="checkbox" id="mixed"> They're different widths</label>
         </div>
 
         <div class="field">
-          <label for="ends">Gap at each end</label>
+          <label for="ends">At the ends</label>
           <select id="ends">
-            <option value="same">Same as the middle gaps</option>
+            <option value="same">Same gap as the middle</option>
             <option value="half">Half of a middle gap</option>
-            <option value="none">None, tight to the ends</option>
-            <option value="set">A size I pick</option>
+            <option value="none">No gap, tight at both ends</option>
+            <option value="over">Tight one end, overhang other</option>
+            <option value="split">Half posts at each end</option>
+            <option value="set">A gap size I pick</option>
           </select>
         </div>
 
@@ -108,6 +118,12 @@
           <label for="endSize">End gap size</label>
           <input type="text" id="endSize" value="2'" aria-describedby="endSizeNote">
           <p class="note" id="endSizeNote"></p>
+        </div>
+
+        <div class="field" id="overhangField" hidden>
+          <label for="overhang">Overhang you want</label>
+          <input type="text" id="overhang" value="" aria-describedby="overhangNote">
+          <p class="note" id="overhangNote"></p>
         </div>
 
         <p class="note">Type it how you'd write it: 24', 3' 2 1/2", or 38.5. A plain number is inches.</p>
@@ -118,7 +134,9 @@
         <p id="problem" role="alert" hidden></p>
         <div id="result">
           <p id="answer" aria-live="polite"></p>
+          <p class="note" id="extras"></p>
           <svg id="diagram" role="img" aria-label="Scale drawing of the layout"></svg>
+          <p class="note" id="zoomNote" hidden>Close-up of both ends. The pieces in between are left out.</p>
           <div class="marks-head">
             <h2>Tape marks from the left end</h2>
             <label>Show in
@@ -132,6 +150,7 @@
             <thead><tr><th>Piece</th><th>Left edge</th><th>Center</th><th>Right edge</th></tr></thead>
             <tbody id="marks"></tbody>
           </table></div>
+          <p class="note" id="outside">Piece 1 and the last piece are centered on the ends, so half of each is past the edge. A dash means that side is outside the space.</p>
           <p class="note" id="rounding">Rounded to the nearest 1/16". Each mark is rounded on its own, so the error never adds up across the wall.</p>
         </div>
       </div>
@@ -189,9 +208,8 @@
 <script src="../assets/js/spacing.js"></script>
 <script>
 {
-    const { parseLength, formatLength, isExact, solveEvenSpacing } = window.Spacing;
+    const { parseLength, formatLength, isExact, solveEvenSpacing, solveCount, MAX_PIECES } = window.Spacing;
     const $ = id => document.getElementById(id);
-    const MAX_PIECES = 100;
 
     let layout = null;   // last good answer, kept so a resize can redraw it
 
@@ -248,96 +266,190 @@
         + (inches >= 12 ? ` (${formatLength(inches, "ft")})` : "");
 
     function update() {
-        const mixed = $("mixed").checked;
+        const finding = $("findCount").checked;
+        const mixed = $("mixed").checked && !finding;
         const ends = $("ends").value;
+        $("knownCount").hidden = finding;
+        $("unknownCount").hidden = !finding;
+        $("mixedOption").hidden = finding;
         $("sameWidth").hidden = mixed;
         $("mixedList").hidden = !mixed;
         $("endSizeField").hidden = ends !== "set";
+        $("overhangField").hidden = ends !== "over";
 
         const total = readLength($("total"), $("totalNote"));
-        const count = readCount();
         const endSize = ends === "set" ? readLength($("endSize"), $("endSizeNote")) : 0;
 
-        if (count === null) return showProblem(`Enter how many pieces, from 1 to ${MAX_PIECES}.`);
-        const widths = readWidths(count);
-        if (total === null || endSize === null || widths.includes(null)) {
-            return showProblem("One of the measurements can't be read. It's outlined in red.");
+        // Blank overhang means "use the full gap and I'll trim what hangs over",
+        // which only makes sense when the calculator is picking the count.
+        const trimLater = ends === "over" && $("overhang").value.trim() === "";
+        let overhang = 0;
+        if (trimLater) {
+            overhang = null;
+            $("overhang").setAttribute("aria-invalid", !finding);
+            $("overhangNote").textContent = finding
+                ? "Blank uses your full gap and shows how much hangs over to trim."
+                : "Enter an overhang, or 0 to finish flush.";
+        } else if (ends === "over") {
+            overhang = readLength($("overhang"), $("overhangNote"));
         }
 
-        const answer = solveEvenSpacing({ total, widths, ends, endSize });
+        let solve, unreadable = total === null || endSize === null || (overhang === null && !trimLater);
+
+        if (finding) {
+            const width = readLength($("width"), $("widthNote"));
+            const maxGap = readLength($("maxGap"), $("maxGapNote"));
+            unreadable = unreadable || width === null || maxGap === null;
+            solve = space => solveCount({ total: space, width, ends, endSize, overhang, maxGap });
+        } else {
+            const count = readCount();
+            if (count === null) return showProblem(`Enter how many pieces, from 1 to ${MAX_PIECES}.`);
+            const widths = readWidths(count);
+            unreadable = unreadable || widths.includes(null);
+            solve = space => solveEvenSpacing({ total: space, widths, ends, endSize, overhang });
+        }
+
+        if (unreadable) return showProblem("One of the measurements can't be read. It's outlined in red.");
+
+        const answer = solve(total);
         if (answer.error) {
             const typed = $("total").value.trim();
-            const meantFeet = answer.tooBig && /^[\d.]+$/.test(typed)
-                && !solveEvenSpacing({ total: total * 12, widths, ends, endSize }).error;
+            const meantFeet = answer.tooBig && /^[\d.]+$/.test(typed) && !solve(total * 12).error;
             return showProblem(answer.error
                 + (meantFeet ? ` The total space reads as ${typed} inches. Did you mean ${typed}'?` : ""));
         }
 
-        layout = { total, ...answer };
+        layout = { total, ends, finding, trimLater, ...answer };
         $("problem").hidden = true;
         $("result").hidden = false;
         render();
     }
 
+    const near = inches => (isExact(inches) ? "" : "about ") + both(inches);
+
+    function describeEnds({ gap, end, ends, overhang }) {
+        if (ends === "split") return "between pieces, half a piece at each end";
+        if (ends === "over") return overhang > 0
+            ? `between pieces, tight at the start, ${near(overhang)} overhang`
+            : "between pieces, tight at the start, flush at the far end";
+        if (gap === null) return "on each side, piece centered";
+        if (Math.abs(end - gap) < 1e-9) return "between pieces and at both ends";
+        if (end < 1e-9) return "between pieces, tight at both ends";
+        return `between pieces, ${near(end)} at each end`;
+    }
+
+    // A rounded gap repeated many times walks off the layout. Says by how much.
+    function spacerDrift(gap, count) {
+        const rounded = Math.round(gap * 16) / 16;
+        const drift = (rounded - gap) * (count - 1);
+        if (Math.abs(drift) < 1 / 8 || rounded === 0) return "";
+        return ` A ${formatLength(rounded)} spacer the whole way would finish about `
+            + `${formatLength(Math.abs(drift))} ${drift > 0 ? "long" : "short"}, so check against the marks as you go.`;
+    }
+
     function render() {
-        const { gap, end, pieces } = layout;
+        const { gap, end, pieces, total, ends, finding, trimLater, flushGap, overhang } = layout;
         const units = $("units").value;
+        const size = near(gap === null ? end : gap);
+        const where = describeEnds(layout);
 
-        const main = gap === null ? end : gap;
-        const about = isExact(main) ? "" : "About ";
         const strong = document.createElement("strong");
-        strong.textContent = about + both(main);
-        let caption = "between pieces";
-        if (gap === null) caption = "on each side, piece centered";
-        else if (Math.abs(end - gap) < 1e-9) caption = "between pieces and at both ends";
-        else if (end < 1e-9) caption = "between pieces, none at the ends";
-        else caption = `between pieces, ${isExact(end) ? "" : "about "}${both(end)} at each end`;
-        $("answer").replaceChildren(strong, caption);
+        strong.textContent = finding
+            ? `${pieces.length} piece${pieces.length === 1 ? "" : "s"}`
+            : size[0].toUpperCase() + size.slice(1);
+        $("answer").replaceChildren(strong, finding ? `${size} ${where}` : where);
 
+        // Extra facts that change what you'd do on the job.
+        const extras = [];
+        const width = pieces[0].right - pieces[0].left;
+        const equal = pieces.every(p => Math.abs(p.right - p.left - width) < 1e-9);
+        if (pieces.length > 1 && equal) extras.push(`Center to center is ${near(gap + width)}.${spacerDrift(gap, pieces.length)}`);
+        if (finding && trimLater && flushGap !== null && overhang > 0.03) {
+            extras.push(`To finish flush with nothing to trim, use the same ${pieces.length} pieces with ${near(flushGap)} gaps.${spacerDrift(flushGap, pieces.length)}`);
+        }
+        $("extras").textContent = extras.join(" ");
+
+        const outside = x => x < -1e-9 || (ends === "split" && x > total + 1e-9);
         $("marks").innerHTML = pieces.map((p, i) => `<tr><td>${i + 1}</td>`
-            + [p.left, p.center, p.right].map(x => `<td>${formatLength(x, units)}</td>`).join("")
+            + [p.left, p.center, p.right].map(x => `<td>${outside(x) ? "&ndash;" : formatLength(x, units)}</td>`).join("")
             + "</tr>").join("");
 
+        $("outside").hidden = ends !== "split";
         $("rounding").hidden = pieces.every(p => [p.left, p.center, p.right].every(isExact));
         draw();
     }
 
-    // Everything here is drawn to scale; labels are left off where they won't fit.
+    const TOP = 8, WALL = 92;
+
+    // Draws the stretch from..to (inches) between pixels x0..x1, to scale.
+    // Labels are left off where they won't fit.
+    function drawStretch(from, to, x0, x1) {
+        const { total, pieces, overhang } = layout;
+        const x = inches => x0 + (inches - from) / (to - from) * (x1 - x0);
+        const fits = (text, room) => text.length * 7.2 + 4 <= room;
+        const wallEnd = x(Math.min(total, to));
+        let out = `<rect x="${x0}" y="${TOP}" width="${wallEnd - x0}" height="${WALL}" fill="#e0e0db" stroke="#1a2740"/>`;
+
+        pieces.forEach((p, i) => {
+            if (p.right <= from || p.left >= to) return;
+            const a = x(Math.max(p.left, from)), b = x(Math.min(p.right, to));
+            out += `<rect x="${a}" y="${TOP + 16}" width="${b - a}" height="${WALL - 32}" fill="#253551"/>`;
+            if (fits(String(i + 1), b - a)) {
+                out += `<text x="${(a + b) / 2}" y="${TOP + WALL / 2 + 6}" text-anchor="middle" font-size="17" font-weight="700" fill="#fff">${i + 1}</text>`;
+            }
+        });
+
+        const lineY = TOP + WALL + 16;
+        const spans = [[0, pieces[0].left], ...pieces.slice(1).map((p, i) => [pieces[i].right, p.left]),
+                       [pieces[pieces.length - 1].right, total]];
+        for (const [start, stop] of spans) {
+            if (start < from - 1e-9 || stop > to + 1e-9) continue;
+            const a = x(start), b = x(stop);
+            if (b - a < 8) continue;
+            out += `<path d="M${a} ${lineY - 5}v10M${b} ${lineY - 5}v10M${a} ${lineY}H${b}" stroke="#96692e" stroke-width="1.5" fill="none"/>`;
+            const text = formatLength(stop - start);
+            if (fits(text, b - a)) out += label((a + b) / 2, lineY + 21, "middle", text);
+        }
+
+        if (overhang > 0 && to > total) {
+            out += `<path d="M${wallEnd} ${TOP}V${lineY + 5}" stroke="#96692e" stroke-width="2" stroke-dasharray="5 4"/>`;
+            out += label(x1, lineY + 21, "end", formatLength(overhang) + " overhang");
+        }
+        return out;
+    }
+
+    const label = (x, y, anchor, text) =>
+        `<text x="${x}" y="${y}" text-anchor="${anchor}" font-size="13" font-weight="700" fill="#23262b">${text.replace(/"/g, "&quot;")}</text>`;
+
     function draw() {
         if (!layout) return;
         const svg = $("diagram");
         const width = svg.clientWidth;
         if (!width) return;
 
-        const { total, pieces } = layout;
-        const height = 150, top = 8, wallHeight = 92, pad = 1;
-        const x = inches => pad + inches / total * (width - pad * 2);
-        const fits = (text, room) => text.length * 7.2 + 4 <= room;
+        const { total, pieces, gap } = layout;
+        const count = pieces.length;
+        const extent = Math.max(total, layout.ends === "over" ? pieces[count - 1].right : 0);
+        const gapPixels = (gap || 0) / extent * width;
 
-        let shapes = `<rect x="${pad}" y="${top}" width="${width - pad * 2}" height="${wallHeight}" fill="#e0e0db" stroke="#1a2740"/>`;
-
-        pieces.forEach((p, i) => {
-            const w = x(p.right) - x(p.left);
-            shapes += `<rect x="${x(p.left)}" y="${top + 16}" width="${w}" height="${wallHeight - 32}" fill="#253551"/>`;
-            if (fits(String(i + 1), w)) {
-                shapes += `<text x="${x(p.center)}" y="${top + wallHeight / 2 + 6}" text-anchor="middle" font-size="17" font-weight="700" fill="#fff">${i + 1}</text>`;
-            }
-        });
-
-        const edges = [0, ...pieces.flatMap(p => [p.left, p.right]), total];
-        const lineY = top + wallHeight + 16;
-        for (let i = 0; i < edges.length; i += 2) {
-            const a = x(edges[i]), b = x(edges[i + 1]);
-            if (b - a < 1) continue;
-            shapes += `<path d="M${a} ${lineY - 5}v10M${b} ${lineY - 5}v10M${a} ${lineY}H${b}" stroke="#96692e" stroke-width="1.5" fill="none"/>`;
-            const text = formatLength(edges[i + 1] - edges[i]);
-            if (fits(text, b - a)) {
-                shapes += `<text x="${(a + b) / 2}" y="${lineY + 21}" text-anchor="middle" font-size="13" font-weight="700" fill="#23262b">${text.replace(/"/g, "&quot;")}</text>`;
-            }
+        // Deck boards and the like: at full scale the gaps vanish, so show
+        // just the two ends, zoomed in, with the middle left out.
+        const zoom = count > 8 && gap > 0 && gapPixels < 4;
+        const step = zoom ? pieces[1].left - pieces[0].left : 0;
+        const chunk = step * 3;
+        let shapes;
+        if (zoom) {
+            const half = (width - 40) / 2;
+            shapes = drawStretch(0, chunk, 1, half)
+                + `<text x="${width / 2}" y="${TOP + WALL / 2 + 6}" text-anchor="middle" font-size="22" font-weight="700" fill="#23262b">&hellip;</text>`
+                + drawStretch(extent - chunk, extent, width - half, width - 1);
+        } else {
+            shapes = drawStretch(0, extent, 1, width - 1);
         }
+        $("zoomNote").hidden = !zoom;
 
-        svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
-        svg.setAttribute("height", height);
+        svg.setAttribute("viewBox", `0 0 ${width} 150`);
+        svg.setAttribute("height", 150);
         svg.innerHTML = shapes;
     }
 
