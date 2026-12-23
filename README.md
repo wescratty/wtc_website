@@ -10,7 +10,7 @@ A multi-page business site (services, portfolio, about, contact) plus a library 
 
 ## Calculators
 
-- **Rafter Calculator** — roof rafter length, angles, and cut layout from pitch and run.
+- **Rafter Calculator** — common rafters for a gable roof. Gives the length, saw settings, birdsmouth, tail, and boards to buy, warns when the notch gets too deep, and draws it to scale. The math is in `assets/js/rafters.js`.
 - **Stair Calculator** — lays out a stair from floor to floor. Gives the riser height, the shortened first cut on the stringer, a mark for every step, the board to buy, code checks, and drawings to scale. The math is in `assets/js/stairs.js`.
 - **Hip & Valley Sheathing Angle Calculator** — computes the sheet-cutting angle where two roof planes meet, from each plane's pitch. Uses the roof-plane-intersection dihedral-angle formula and shows exactly where to strike the cut line on a 4x8 sheet.
 - **Concrete Calculator** — cubic yards for slabs/flatwork, plus a round-form (Sonotube) pier calculator with bagged-mix estimates.
