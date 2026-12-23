@@ -1,0 +1,74 @@
+/* Shared styles for the calculator pages: form on the left, answer on the right. */
+
+.calc { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 36px; }
+.calc label, .calc legend { display: block; font-weight: 700; color: var(--navy); font-size: 0.95rem; padding: 0; }
+.calc .field { margin: 0 0 20px; padding: 0; border: 0; min-width: 0; }
+.calc input[type=number], .calc select {
+    width: 100%; min-height: 46px; margin-top: 6px; padding: 8px 12px;
+    font: inherit; font-size: 1.05rem; color: var(--text);
+    background: #fff; border: 1px solid #8d929c; border-radius: 4px;
+}
+.calc input:focus-visible, .calc select:focus-visible, .calc button:focus-visible { outline: 3px solid var(--gold); outline-offset: 1px; }
+.calc input[aria-invalid=true] { border-color: #b3261e; border-width: 2px; }
+.calc .note { margin: 5px 0 0; font-size: 0.85rem; color: var(--text-muted); }
+.calc .check { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 600; cursor: pointer; }
+.calc .check input { width: 20px; height: 20px; accent-color: var(--navy); }
+.calc h2 { margin: 0; font-size: 1.15rem; color: var(--navy); }
+.calc [hidden] { display: none !important; }
+
+/* Feet, inches and fraction boxes, built by assets/js/tape.js */
+.tape { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 8px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.tape label { font-size: 0.8rem; font-weight: 400; color: var(--text-muted); margin-top: 4px; }
+.tape input[type=number], .tape select { margin-top: 2px; }
+.tape select { padding-right: 2px; }
+
+.answer { margin: 0; font-size: 1.05rem; color: var(--text-muted); }
+.answer strong { display: block; font-size: clamp(2.2rem, 7vw, 3.2rem); line-height: 1.1; color: var(--navy); }
+.problem { margin: 0; padding: 14px 16px; border: 1px solid #b3261e; border-radius: 6px; background: #fdf1f0; color: #7d1a14; }
+
+/* Label on the left, number on the right */
+.readout { margin: 16px 0 0; }
+.readout div { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 9px 0; border-top: 1px solid var(--border); }
+.readout div:last-child { border-bottom: 1px solid var(--border); }
+.readout dt { color: var(--text-muted); }
+.readout dd { margin: 0; font-size: 1.25rem; font-weight: 700; color: var(--navy); white-space: nowrap; }
+
+.marks-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 6px 20px; margin-top: 26px; }
+.marks { width: 100%; margin-top: 10px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.marks th, .marks td { padding: 9px 6px; text-align: right; border-bottom: 1px solid var(--border); white-space: nowrap; }
+.marks th { font-size: 0.85rem; color: var(--text-muted); vertical-align: bottom; }
+.marks th:first-child, .marks td:first-child { text-align: left; }
+
+@media (max-width: 760px) {
+    .calc { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+    .calc-wrap { padding: 20px 16px; }
+    .marks { font-size: 0.8rem; }
+    .marks th { font-size: 0.75rem; white-space: normal; }
+    .marks th, .marks td { padding: 9px 3px; }
+}
+
+/* Pass or fail list */
+.checks { list-style: none; margin: 10px 0 0; padding: 0; }
+.checks li { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--border); }
+.checks b { color: #246b2a; }
+.checks .bad b { color: #b3261e; }
+
+/* A row of choices, such as other riser counts */
+.choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-top: 10px; }
+.choices button { padding: 10px 12px; font: inherit; text-align: left; color: var(--text); background: #fff; border: 1px solid #8d929c; border-radius: 6px; cursor: pointer; }
+.choices button:hover { border-color: var(--gold); }
+.choices button[aria-pressed=true] { background: var(--navy); border-color: var(--navy); color: #fff; }
+.choices strong, .choices span { display: block; }
+.choices span { font-size: 0.85rem; }
+
+.drawing { display: block; width: 100%; margin: 14px 0 0; border: 1px solid var(--border); border-radius: 6px; background: #f7f7f4; }
+.drawing text { font-size: 13px; font-weight: 700; fill: var(--text); }
+.details { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 0 16px; }
+
+@media print {
+    .site-header, .site-footer, .page-intro, .calc form, .no-print { display: none !important; }
+    body, .calc-wrap { background: #fff; border: 0; }
+    section, .calc-wrap { padding: 0; }
+    .calc { display: block; }
+    .marks tr, .drawing, .checks li { break-inside: avoid; }
+}
